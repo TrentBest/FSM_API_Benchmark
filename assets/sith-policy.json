@@ -12,11 +12,12 @@
     "docs/benchmarking",
     "feature/executive-integer-string-benchmarks",
     "feature/integer-runtime-scaling-baselines",
-    "master"
+    "master",
+    "pages/performance-lab-story"
   ],
-  "branch_count": 7,
+  "branch_count": 8,
   "status": "NON-COMPLIANT",
-  "evaluated_at": "2026-12-01T22:42:34Z",
-  "workflow_run": "https://github.com/TrentBest/FSM_API_Benchmark/actions/runs/46762543103",
-  "triggering_commit": "61229636d4045fcfd294dee0ebfca5b94d9a6cae"
+  "evaluated_at": "2026-12-03T03:54:04Z",
+  "workflow_run": "https://github.com/TrentBest/FSM_API_Benchmark/actions/runs/47031130565",
+  "triggering_commit": "cbbe46ca67923198db0d81c8d74ec8541d3bdb5e"
 }
