@@ -105,10 +105,20 @@ def dotnet_runtime_details(results_dir: Path) -> tuple[str, str | None]:
     reported_runtimes: set[str] = set()
     for report_path in results_dir.glob("*report-github.md"):
         report = report_path.read_text(encoding="utf-8", errors="replace")
-        reported_runtimes.update(
-            f".NET {version}"
-            for version in re.findall(r"^ *DefaultJob *: *[.]NET +(10[.][0-9]+[.][0-9]+)", report, re.MULTILINE)
+        # Full BenchmarkDotNet runs identify the runtime as DefaultJob.
+        # Pull-request smoke runs use Job=Dry and report both [Host] and Dry.
+        # Accept these explicit runtime rows, but still require every report to
+        # agree on exactly one .NET 10 patch version.
+        runtime_rows = re.findall(
+            r"^\s*(?:DefaultJob|\[Host\]|Dry)\s*:\s*[.]NET +(10[.][0-9]+[.][0-9]+)\b"
+            r"|^\s*Runtime\s*=\s*[.]NET +(10[.][0-9]+[.][0-9]+)\b",
+            report,
+            re.MULTILINE,
         )
+        for row in runtime_rows:
+            version = next((value for value in row if value), None)
+            if version:
+                reported_runtimes.add(f".NET {version}")
     if len(reported_runtimes) != 1:
         raise ValueError(
             "Expected exactly one consistent .NET 10 BenchmarkDotNet runtime "
