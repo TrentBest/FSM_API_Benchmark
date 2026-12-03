@@ -110,8 +110,8 @@ def dotnet_runtime_details(results_dir: Path) -> tuple[str, str | None]:
         # Accept these explicit runtime rows, but still require every report to
         # agree on exactly one .NET 10 patch version.
         runtime_rows = re.findall(
-            r"^\\s*(?:DefaultJob|\\[Host\\]|Dry)\\s*:\\s*[.]NET +(10[.][0-9]+[.][0-9]+)\\b"
-            r"|^\\s*Runtime\\s*=\\s*[.]NET +(10[.][0-9]+[.][0-9]+)\\b",
+            r"^\s*(?:DefaultJob|\[Host\]|Dry)\s*:\s*[.]NET +(10[.][0-9]+[.][0-9]+)\b"
+            r"|^\s*Runtime\s*=\s*[.]NET +(10[.][0-9]+[.][0-9]+)\b",
             report,
             re.MULTILINE,
         )
