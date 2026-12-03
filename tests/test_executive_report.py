@@ -32,10 +32,10 @@ class ExecutiveReportParserTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp)
             (folder / "dry-report-github.md").write_text(
-                "BenchmarkDotNet v0.15.2\\n"
-                "  [Host] : .NET 10.0.15 (10.0.1526.53008), X64 RyuJIT\\n"
-                "  Dry    : .NET 10.0.15 (10.0.1526.53008), X64 RyuJIT\\n"
-                "Job=Dry  IterationCount=1\\n",
+                "BenchmarkDotNet v0.15.2\n"
+                "  [Host] : .NET 10.0.15 (10.0.1526.53008), X64 RyuJIT\n"
+                "  Dry    : .NET 10.0.15 (10.0.1526.53008), X64 RyuJIT\n"
+                "Job=Dry  IterationCount=1\n",
                 encoding="utf-8",
             )
             runtime, _ = REPORT.dotnet_runtime_details(folder)
