@@ -209,6 +209,94 @@ namespace FSM_Benchmark
         }
     }
 
+
+    /// <summary>
+    /// Holds the total live population constant while varying eligible definition count,
+    /// and separately adds definitions in a different processing group.
+    /// </summary>
+    /// <remarks>
+    /// This fixture isolates scheduler traversal growth from population growth. All measured
+    /// contexts belong to eligible definitions in group zero; optional empty definitions are
+    /// registered in group one to expose the cost of scanning unrelated definition slots.
+    /// Stable ID: FSMAPI.Execution.Update.IntegerRuntime.FixedPopulationDefinitionFanout
+    /// </remarks>
+    [MemoryDiagnoser]
+    [BenchmarkCategory("Integer runtime scheduler decomposition")]
+    public class FSM_IntegerRuntimeFixedPopulationSchedulerBenchmarks
+    {
+        private const int TotalLiveHandles = 10000;
+
+        [Params(1, 10, 100)]
+        public int EligibleDefinitionCount { get; set; }
+
+        [Params(0, 100)]
+        public int OtherGroupDefinitionCount { get; set; }
+
+        private IntegerFsmRuntime _runtime = null!;
+        private BenchmarkContext[] _contexts = null!;
+
+        [GlobalSetup]
+        public void Setup()
+        {
+            if (TotalLiveHandles % EligibleDefinitionCount != 0)
+            {
+                throw new InvalidOperationException("The fixed population must divide evenly across eligible definitions.");
+            }
+
+            _runtime = new IntegerFsmRuntime();
+            var instancesPerDefinition = TotalLiveHandles / EligibleDefinitionCount;
+            _contexts = new BenchmarkContext[TotalLiveHandles];
+
+            var contextIndex = 0;
+            for (var definitionID = 0; definitionID < EligibleDefinitionCount; definitionID++)
+            {
+                var definition = new IntegerFsm(definitionID, processRate: -1);
+                definition.AddState(new IntegerFsmState(
+                    0,
+                    null,
+                    static context => ((BenchmarkContext)context).UpdateCount++,
+                    null));
+                _runtime.Register(definition, processingGroupID: 0);
+
+                for (var instance = 0; instance < instancesPerDefinition; instance++)
+                {
+                    var context = new BenchmarkContext();
+                    _contexts[contextIndex++] = context;
+                    _runtime.CreateInstance(definitionID, context);
+                }
+            }
+
+            for (var i = 0; i < OtherGroupDefinitionCount; i++)
+            {
+                var definitionID = EligibleDefinitionCount + i;
+                var definition = new IntegerFsm(definitionID, processRate: -1);
+                definition.AddState(new IntegerFsmState(0, null, null, null));
+                _runtime.Register(definition, processingGroupID: 1);
+            }
+
+            _runtime.Update(0);
+            for (var i = 0; i < _contexts.Length; i++)
+            {
+                if (_contexts[i].UpdateCount != 1)
+                {
+                    throw new InvalidOperationException(
+                        "Fixed-population fixture did not execute exactly one callback for context " + i +
+                        "; observed " + _contexts[i].UpdateCount + ".");
+                }
+
+                _contexts[i].UpdateCount = 0;
+            }
+        }
+
+        [Benchmark]
+        [BenchmarkCategory("FSMAPI.Execution.Update.IntegerRuntime.FixedPopulationDefinitionFanout")]
+        public int ScheduledTick()
+        {
+            _runtime.Update(0);
+            return _contexts[0].UpdateCount;
+        }
+    }
+
     internal sealed class BenchmarkContext : IStateContext
     {
         public int UpdateCount { get; set; }
