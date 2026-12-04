@@ -11,13 +11,14 @@
     "development",
     "docs/benchmarking",
     "feature/executive-integer-string-benchmarks",
+    "feature/fixed-population-scheduler-scaling",
     "feature/integer-runtime-scaling-baselines",
     "master",
     "pages/performance-lab-story"
   ],
-  "branch_count": 8,
+  "branch_count": 9,
   "status": "NON-COMPLIANT",
-  "evaluated_at": "2026-12-03T03:54:04Z",
-  "workflow_run": "https://github.com/TrentBest/FSM_API_Benchmark/actions/runs/47031130565",
-  "triggering_commit": "cbbe46ca67923198db0d81c8d74ec8541d3bdb5e"
+  "evaluated_at": "2026-12-04T05:17:44Z",
+  "workflow_run": "https://github.com/TrentBest/FSM_API_Benchmark/actions/runs/47272703720",
+  "triggering_commit": "085c6119efdcf6139772e104846037e04a024d63"
 }
