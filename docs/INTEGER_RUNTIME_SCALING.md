@@ -38,6 +38,19 @@ This matrix is deliberately important: it distinguishes the cost of updating man
 
 The measured runtime tick includes its current handle snapshot allocation and definition/handle traversal. Those costs are part of the scheduler operation and must remain visible.
 
+## Fixed-population scheduler decomposition
+
+`FSM_IntegerRuntimeFixedPopulationSchedulerBenchmarks` keeps the total live population fixed at 10,000 while varying eligible definitions across 1, 10, and 100. Each eligible definition receives an even share of the handles and is assigned to processing group zero. A second parameter adds 0 or 100 empty definitions in processing group one.
+
+This separates two scheduler dimensions:
+
+- **Eligible fan-out:** the same 10,000 handles are distributed over more definitions, exposing repeated per-definition handle filtering without changing total population.
+- **Unrelated definitions:** extra definitions in another processing group expose the cost of scanning definition slots even when those definitions are not eligible for the requested group.
+
+The setup verifies exactly one callback per eligible context before timing. It does not change production code or assert a preferred data structure.
+
+Stable ID: `FSMAPI.Execution.Update.IntegerRuntime.FixedPopulationDefinitionFanout`
+
 ## Sparse identity storage
 
 Two cold-path scenarios measure the storage cost of sparse identities:
@@ -60,6 +73,7 @@ Each invocation uses a fresh object so array growth is included in the measureme
 
 - `FSMAPI.Execution.Update.IntegerRuntime.OneDefinition.Population`
 - `FSMAPI.Execution.Update.IntegerRuntime.DefinitionPopulationMatrix`
+- `FSMAPI.Execution.Update.IntegerRuntime.FixedPopulationDefinitionFanout`
 - `FSMAPI.Registry.Register.IntegerRuntime.SparseDefinitionID`
 - `FSMAPI.Definition.AddState.IntegerRuntime.SparseStateID`
 
