@@ -81,6 +81,10 @@ jobs:
             --job Dry
           dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj \
             --configuration Release --no-build -- \
+            --filter "*FSM_IntegerRuntimeFixedPopulationSchedulerBenchmarks*" \
+            --job Dry
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj \
+            --configuration Release --no-build -- \
             --filter "*FSM_IntegerSparse*IdentityBenchmarks*" \
             --job Dry
           python3 scripts/build_executive_report.py \
