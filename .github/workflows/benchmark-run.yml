@@ -76,7 +76,6 @@ jobs:
           --configuration Release --no-build --
           --filter "*FSM_IntegerStringComparisonBenchmark*"
 
-
       - name: Measure integer runtime population scaling
         run: >-
           dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj
@@ -88,6 +87,12 @@ jobs:
           dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj
           --configuration Release --no-build --
           --filter "*FSM_IntegerRuntimeDefinitionMatrixBenchmarks*"
+
+      - name: Measure fixed-population scheduler fan-out
+        run: >-
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj
+          --configuration Release --no-build --
+          --filter "*FSM_IntegerRuntimeFixedPopulationSchedulerBenchmarks*"
 
       - name: Measure sparse definition and state identity storage
         run: >-
