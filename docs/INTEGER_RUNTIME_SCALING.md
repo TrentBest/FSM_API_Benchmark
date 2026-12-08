@@ -78,3 +78,15 @@ Each invocation uses a fresh object so array growth is included in the measureme
 - `FSMAPI.Definition.AddState.IntegerRuntime.SparseStateID`
 
 The source code is the authoritative fixture definition. Preserve raw BenchmarkDotNet output and exact FSM_API / benchmark repository commit SHAs with every accepted run.
+
+## Reproduce the fixed-population scheduler experiment
+
+From a recursive clone with the pinned FSM_API submodule initialized, build the benchmark project in Release and run the same fixture used by the full evidence workflow:
+
+```bash
+dotnet restore FSM_Benchmark/FSM_Benchmark.csproj
+dotnet build FSM_Benchmark/FSM_Benchmark.csproj --configuration Release --no-restore
+dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj --configuration Release --no-build -- --filter "*FSM_IntegerRuntimeFixedPopulationSchedulerBenchmarks*"
+```
+
+The six parameter combinations hold 10,000 live handles constant across 1/10/100 eligible definitions and 0/100 unrelated definitions. BenchmarkDotNet's local output is a separate machine-specific experiment; do not combine its means with hosted-runner results. The calibrated repository evidence workflow additionally records the exact FSM_API submodule SHA, harness SHA, workflow run/attempt, runtime, runner, and raw CSV artifacts. It runs only from `development` and its successful evidence path also stages the Pages artifact for the governed deployment workflow.
