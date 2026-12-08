@@ -9,11 +9,11 @@
 
 [![Sith Policy](assets/sith-policy.svg)](https://github.com/TrentBest/FSM_API_Benchmark/actions/workflows/sith-policy.yml)
 
-**[Open the executive performance brief](https://trentbest.github.io/FSM_API_Benchmark/)** — a plain-language comparison of application logic alone, integer-backed FSM execution, and string-backed FSM execution. The report is intentionally empty until a matched, successful benchmark run produces all all matched measurements.
+**[Open the executive performance brief](https://trentbest.github.io/FSM_API_Benchmark/)** — a plain-language comparison of application logic alone, integer-backed FSM execution, and string-backed FSM execution. The report remains empty until a matched, successful benchmark run produces every required measurement.
 
 ## What we measure
 
-The matched workload executes one active two-state FSM update. Every lane performs the same counter increment and parity-based transition decision. Separate integer-runtime scaling workloads now measure one definition with up to one million live handles, a definition-by-instance matrix, and sparse definition/state identities. See [Integer Runtime Scaling Benchmarks](docs/INTEGER_RUNTIME_SCALING.md) for exact fixture dimensions and interpretation boundaries.
+The matched workload executes one active two-state FSM update. Every lane performs the same counter increment and parity-based transition decision. Separate integer-runtime scaling workloads measure one definition with up to one million live handles, a definition-by-instance matrix, fixed-population scheduler fan-out, and sparse definition/state identities. The fixed-population experiment holds 10,000 live handles constant while varying eligible definitions and unrelated definitions in another processing group. See [Integer Runtime Scaling Benchmarks](docs/INTEGER_RUNTIME_SCALING.md) for exact fixture dimensions and interpretation boundaries.
 
 | Lane | What it measures |
 |---|---|
@@ -33,7 +33,7 @@ The integer-backed runtime is not present in the published FSM_API 1.0.13 releas
 - [Benchmark source and workflows](https://github.com/TrentBest/FSM_API_Benchmark)
 - [Executive report methodology](docs/EXECUTIVE_BENCHMARK_REPORT.md)
 
-Pull requests build the harness and smoke-test the matched workload plus bounded scaling and sparse-identity fixtures. Development-branch changes run the full BenchmarkDotNet evidence workflow, including the million-handle population case, preserve the raw CSV output, create the executive summary from the matched measurements, and publish the measured site through CiAi. The same workflow can also be run manually from development. No synthetic or hand-entered performance numbers are used.
+Pull requests build the harness and smoke-test the matched workload plus bounded scaling and sparse-identity fixtures. Development-branch changes run the full BenchmarkDotNet evidence workflow, including the million-handle population case and fixed-population scheduler fan-out experiment, preserve the raw CSV output, create the executive summary from the matched measurements, and publish the measured site through CiAi. The same workflow can also be run manually from development. No synthetic or hand-entered performance numbers are used.
 
 ## Why CiAi is linked
 
