@@ -13,6 +13,7 @@ on:
       - "docs/**"
       - "README.md"
       - ".github/workflows/benchmark-build.yml"
+      - ".github/workflows/benchmark-run.yml"
   workflow_dispatch:
 
 permissions:
