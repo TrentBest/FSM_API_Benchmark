@@ -38,6 +38,7 @@ The integer-backed runtime is not present in the published FSM_API 1.0.13 releas
 - [FSM_API source](https://github.com/TrentBest/FSM_API)
 - [Benchmark source and workflows](https://github.com/TrentBest/FSM_API_Benchmark)
 - [Executive report methodology](docs/EXECUTIVE_BENCHMARK_REPORT.md)
+- [Benchmark domain coverage ledger](docs/BENCHMARK_DOMAIN.md)
 
 Pull requests build the harness and smoke-test the matched workload, bounded scaling, fixed-population group/all-groups scheduling, process-rate and manual-only scheduling, and sparse-identity fixtures. Development-branch changes run the full BenchmarkDotNet evidence workflow, including the million-handle population case, fixed-population group/all-groups scheduler fan-out, integer/string process-rate scheduling, manual-only handle updates, construction, transition, query, timer, and error fixtures, preserve the raw CSV output, create the executive summary from the matched measurements, and publish the measured site through CiAi. The same workflow can also be run manually from development. No synthetic or hand-entered performance numbers are used.
 
