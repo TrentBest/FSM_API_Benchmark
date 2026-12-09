@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert one matched BenchmarkDotNet CSV run into a fail-closed executive summary."""
+"""Convert one matched and scheduler BenchmarkDotNet run into a fail-closed report."""
 from __future__ import annotations
 
 import argparse
