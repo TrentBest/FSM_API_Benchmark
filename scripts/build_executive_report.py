@@ -145,27 +145,35 @@ def read_scheduler_measurements(results_dir: Path) -> dict[str, object]:
         extra = sorted(set(fixed) - expected_fixed)
         raise ValueError(f"Fixed-population scheduler matrix mismatch; missing={missing}, extra={extra}.")
 
-    process_rates = class_rows("FSM_IntegerRuntimeProcessRateBenchmarks", {"ScheduledTick"})
     expected_rates = {-1, 0, 1, 2, 5}
-    rates: dict[int, dict[str, object]] = {}
-    for row in process_rates:
-        try:
-            rate = int(row["ProcessRate"])
-        except (KeyError, TypeError, ValueError) as exc:
-            raise ValueError("Process-rate report is missing a valid ProcessRate parameter.") from exc
-        if rate in rates:
-            raise ValueError(f"Duplicate ProcessRate benchmark result: {rate}.")
-        rates[rate] = {"processRate": rate, **metrics(row)}
-    if set(rates) != expected_rates:
-        raise ValueError(
-            f"Process-rate matrix mismatch; missing={sorted(expected_rates - set(rates))}, "
-            f"extra={sorted(set(rates) - expected_rates)}."
-        )
 
-    manual_rows = class_rows("FSM_IntegerRuntimeManualUpdateBenchmarks", {"ManualHandleUpdate"})
-    if len(manual_rows) != 1:
+    def read_rate_rows(class_name: str) -> dict[int, dict[str, object]]:
+        rows = class_rows(class_name, {"ScheduledTick"})
+        values: dict[int, dict[str, object]] = {}
+        for row in rows:
+            try:
+                rate = int(row["ProcessRate"])
+            except (KeyError, TypeError, ValueError) as exc:
+                raise ValueError(f"{class_name} report is missing a valid ProcessRate parameter.") from exc
+            if rate in values:
+                raise ValueError(f"Duplicate ProcessRate benchmark result in {class_name}: {rate}.")
+            values[rate] = {"processRate": rate, **metrics(row)}
+        if set(values) != expected_rates:
+            raise ValueError(
+                f"{class_name} process-rate matrix mismatch; missing={sorted(expected_rates - set(values))}, "
+                f"extra={sorted(set(values) - expected_rates)}."
+            )
+        return values
+
+    integer_rates = read_rate_rows("FSM_IntegerRuntimeProcessRateBenchmarks")
+    string_rates = read_rate_rows("FSM_StringRuntimeProcessRateBenchmarks")
+
+    integer_manual_rows = class_rows("FSM_IntegerRuntimeManualUpdateBenchmarks", {"ManualHandleUpdate"})
+    string_manual_rows = class_rows("FSM_StringRuntimeManualUpdateBenchmarks", {"ManualHandleUpdate"})
+    if len(integer_manual_rows) != 1 or len(string_manual_rows) != 1:
         raise ValueError(
-            f"Expected exactly one manual-only handle-update result; found {len(manual_rows)}."
+            "Expected exactly one integer and one string manual-only handle-update result; "
+            f"found integer={len(integer_manual_rows)}, string={len(string_manual_rows)}."
         )
 
     return {
@@ -177,8 +185,14 @@ def read_scheduler_measurements(results_dir: Path) -> dict[str, object]:
                 int(item["otherGroupDefinitionCount"]),
             ),
         ),
-        "processRate": [rates[value] for value in sorted(rates)],
-        "manualUpdate": metrics(manual_rows[0]),
+        "processRate": [
+            {"processRate": value, "integer": integer_rates[value], "string": string_rates[value]}
+            for value in sorted(expected_rates)
+        ],
+        "manualUpdate": {
+            "integer": metrics(integer_manual_rows[0]),
+            "string": metrics(string_manual_rows[0]),
+        },
     }
 
 
