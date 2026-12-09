@@ -51,6 +51,12 @@ The published FSM_API 1.0.13 release line does not contain the integer-backed AP
 
 The harness and workflows target .NET 10. The current hosted-runner result is comparative evidence for this exact environment, not a production performance guarantee; repeat on pinned dedicated hardware before making SLA or contractual claims.
 
+## Scheduler evidence
+
+The executive report includes a separate scheduler evidence section generated from the same BenchmarkDotNet run as the matched comparison. It requires the complete fixed-population matrix (two entry points × three eligible-definition counts × two unrelated-definition counts), all five process-rate cases, and the manual-only explicit handle-update case. The parser rejects missing, duplicate, malformed, or unexpected parameter combinations rather than publishing a partial matrix.
+
+Scheduler values are presented as workload-specific mean time, uncertainty, and allocation. The report does not collapse the cases into a universal score or infer a data-structure complexity guarantee. The raw CSV files remain in the run artifact, and the page links to the exact workflow run. A PR Dry run validates fixture and report shape; it is not calibrated performance evidence.
+
 ## Relationship to CiAi
 
 This benchmark establishes the runtime cost of a foundational FSM operation. It does not establish that CiAi's Autonomous Development Pipeline is operational. That proof requires a distinct, provenance-bound demonstration:
