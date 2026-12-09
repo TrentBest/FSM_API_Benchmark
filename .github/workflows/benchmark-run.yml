@@ -125,11 +125,17 @@ jobs:
           --configuration Release --no-build --
           --filter "*FSM_ErrorBenchmarks*"
 
-      - name: Measure string runtime process-rate and manual paths
+      - name: Measure string runtime process-rate scheduling
         run: >-
           dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj
           --configuration Release --no-build --
-          --filter "*FSM_StringRuntime*Benchmarks*"
+          --filter "*FSM_StringRuntimeProcessRateBenchmarks*"
+
+      - name: Measure string runtime manual-only handle updates
+        run: >-
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj
+          --configuration Release --no-build --
+          --filter "*FSM_StringRuntimeManualUpdateBenchmarks*"
 
       - name: Measure integer runtime process-rate scheduling
         run: >-
