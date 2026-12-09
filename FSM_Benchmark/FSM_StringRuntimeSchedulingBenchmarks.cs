@@ -8,7 +8,7 @@ namespace FSM_Benchmark
     [MemoryDiagnoser]
     public class FSM_StringRuntimeProcessRateBenchmarks
     {
-        [Params(-1, 0, 1, 2, 5, 10)]
+        [Params(-1, 0, 1, 2, 5)]
         public int ProcessRate { get; set; }
 
         private const string Group = "StringProcessRateGroup";
