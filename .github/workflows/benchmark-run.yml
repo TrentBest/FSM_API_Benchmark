@@ -106,6 +106,42 @@ jobs:
           --configuration Release --no-build --
           --filter "*FSM_TransitionScalingBenchmarks*"
 
+      - name: Measure transition outcomes and Any-State precedence
+        run: >-
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj
+          --configuration Release --no-build --
+          --filter "*FSM_TransitionOutcomeBenchmarks*"
+
+      - name: Measure instance destruction
+        run: >-
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj
+          --configuration Release --no-build --
+          --filter "*FSM_DestroyInstanceBenchmarks*"
+
+      - name: Measure definition teardown fan-out
+        run: >-
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj
+          --configuration Release --no-build --
+          --filter "*FSM_DestroyDefinitionBenchmarks*"
+
+      - name: Measure processing-group teardown fan-out
+        run: >-
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj
+          --configuration Release --no-build --
+          --filter "*FSM_RemoveProcessingGroupBenchmarks*"
+
+      - name: Measure deferred instance moves
+        run: >-
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj
+          --configuration Release --no-build --
+          --filter "*FSM_MoveInstanceBenchmarks*"
+
+      - name: Measure string/integer definition transfer
+        run: >-
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj
+          --configuration Release --no-build --
+          --filter "*FSM_TransferCompilationBenchmarks*"
+
       - name: Measure public interaction queries
         run: >-
           dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj
