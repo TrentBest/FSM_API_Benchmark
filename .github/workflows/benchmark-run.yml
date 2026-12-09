@@ -94,6 +94,18 @@ jobs:
           --configuration Release --no-build --
           --filter "*FSM_IntegerRuntimeFixedPopulationSchedulerBenchmarks*"
 
+      - name: Measure integer runtime process-rate scheduling
+        run: >-
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj
+          --configuration Release --no-build --
+          --filter "*FSM_IntegerRuntimeProcessRateBenchmarks*"
+
+      - name: Measure explicit manual-only handle updates
+        run: >-
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj
+          --configuration Release --no-build --
+          --filter "*FSM_IntegerRuntimeManualUpdateBenchmarks*"
+
       - name: Measure sparse definition and state identity storage
         run: >-
           dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj
