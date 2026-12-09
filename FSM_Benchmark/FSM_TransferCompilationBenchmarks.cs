@@ -65,7 +65,7 @@ namespace FSM_Benchmark
 
         [Benchmark]
         [BenchmarkCategory("FSMAPI.Transfer.ToString.StateCardinality")]
-        public StringFsm ToString() =>
+        public StringFsm Decompile() =>
             FsmApi.Transfer.ToString(
                 _compiled.Definition,
                 "TransferResult",
