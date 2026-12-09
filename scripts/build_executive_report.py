@@ -274,6 +274,54 @@ def read_domain_measurements(results_dir: Path, allow_missing_uncertainty: bool 
             f"Expected exactly one instance-creation result; found {len(instance_rows)}."
         )
 
+    transition_outcome_methods = {"HandleUpdate"}
+    transition_outcome_rows = class_rows("FSM_TransitionOutcomeBenchmarks", transition_outcome_methods)
+    expected_outcomes = {"FirstMatch", "LastMatch", "NoMatch", "AnyStatePrecedence"}
+    expected_transition_outcomes = {
+        (count, outcome)
+        for count in (1, 10, 50, 100)
+        for outcome in expected_outcomes
+    }
+    transition_outcomes: dict[tuple[int, str], dict[str, object]] = {}
+    for row in transition_outcome_rows:
+        try:
+            key = (int(row["TransitionCount"]), (row.get("Outcome") or "").strip())
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError("Transition-outcome report is missing valid cardinality/outcome parameters.") from exc
+        if key in transition_outcomes:
+            raise ValueError(f"Duplicate transition-outcome result: {key}.")
+        transition_outcomes[key] = {
+            "transitionCount": key[0],
+            "outcome": key[1],
+            **metrics(row),
+        }
+    if set(transition_outcomes) != expected_transition_outcomes:
+        missing = sorted(expected_transition_outcomes - set(transition_outcomes))
+        extra = sorted(set(transition_outcomes) - expected_transition_outcomes)
+        raise ValueError(f"Transition-outcome matrix mismatch; missing={missing}, extra={extra}.")
+
+    destroy_instance = unique_methods("FSM_DestroyInstanceBenchmarks", {"DestroyInstance"})
+    move_instance = unique_methods("FSM_MoveInstanceBenchmarks", {"MoveInstanceAndCommitAtUpdateBoundary"})
+    transfer_rows = class_rows("FSM_TransferCompilationBenchmarks", {"ToInteger", "Decompile"})
+    expected_transfer = {
+        (method, count)
+        for method in ("ToInteger", "Decompile")
+        for count in (1, 2, 10, 50, 100)
+    }
+    transfer: dict[tuple[str, int], dict[str, object]] = {}
+    for row in transfer_rows:
+        try:
+            key = ((row.get("Method") or "").strip(), int(row["StateCount"]))
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError("Transfer report is missing valid method/state-count parameters.") from exc
+        if key in transfer:
+            raise ValueError(f"Duplicate transfer result: {key}.")
+        transfer[key] = {"operation": key[0], "stateCount": key[1], **metrics(row)}
+    if set(transfer) != expected_transfer:
+        missing = sorted(expected_transfer - set(transfer))
+        extra = sorted(set(transfer) - expected_transfer)
+        raise ValueError(f"Transfer matrix mismatch; missing={missing}, extra={extra}.")
+
     return {
         "definitionCreation": parameter_matrix(
             "FSM_DefinitionCreationBenchmarks", "BuildDefinition", "StateCount", {1, 2, 10, 50}
@@ -282,6 +330,18 @@ def read_domain_measurements(results_dir: Path, allow_missing_uncertainty: bool 
         "transitionCardinality": parameter_matrix(
             "FSM_TransitionScalingBenchmarks", "HandleUpdate", "TransitionCount", {0, 1, 2, 10, 50, 100, 500}
         ),
+        "transitionOutcomes": [transition_outcomes[key] for key in sorted(transition_outcomes)],
+        "lifecycleTeardown": {
+            "destroyInstance": destroy_instance[0],
+            "destroyDefinition": parameter_matrix(
+                "FSM_DestroyDefinitionBenchmarks", "DestroyDefinitionWithInstances", "InstanceCount", {1, 10, 100}
+            ),
+            "removeProcessingGroup": parameter_matrix(
+                "FSM_RemoveProcessingGroupBenchmarks", "RemoveProcessingGroup", "DefinitionCount", {1, 10, 100}
+            ),
+            "moveInstanceAndCommit": move_instance[0],
+        },
+        "transferCompilation": [transfer[key] for key in sorted(transfer, key=lambda item: (item[1], item[0]))],
         "interactionQueries": unique_methods(
             "FSM_InteractionBenchmarks",
             {"Exists", "GetFSMDefinition", "GetInstance", "GetInstances", "GetAllDefinitionNames"},
