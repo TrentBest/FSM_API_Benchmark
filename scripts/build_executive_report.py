@@ -84,6 +84,104 @@ def read_measurements(results_dir: Path) -> dict[str, dict[str, float | None]]:
     return rows
 
 
+
+def read_scheduler_measurements(results_dir: Path) -> dict[str, object]:
+    """Read scheduler fixtures by their owning BenchmarkDotNet report files."""
+    def class_rows(class_name: str, expected_methods: set[str]) -> list[dict[str, str]]:
+        matches = sorted(results_dir.glob(f"*{class_name}-report.csv"))
+        if len(matches) != 1:
+            raise ValueError(
+                f"Expected exactly one CSV report for {class_name}; found {len(matches)}."
+            )
+        with matches[0].open(newline="", encoding="utf-8-sig") as stream:
+            reader = csv.DictReader(stream)
+            required = {"Method", "Mean", "Error", "StdDev", "Allocated"}
+            if not reader.fieldnames or not required.issubset(reader.fieldnames):
+                raise ValueError(f"{class_name} report is missing required BenchmarkDotNet columns.")
+            return [
+                row for row in reader
+                if (row.get("Method") or "").strip() in expected_methods
+            ]
+
+    def metrics(row: dict[str, str]) -> dict[str, float | None]:
+        values = {
+            "meanNs": parse_quantity(row.get("Mean"), TIME_UNITS_TO_NS),
+            "errorNs": parse_quantity(row.get("Error"), TIME_UNITS_TO_NS),
+            "standardDeviationNs": parse_quantity(row.get("StdDev"), TIME_UNITS_TO_NS),
+            "allocatedBytesPerOperation": parse_quantity(row.get("Allocated"), BYTE_UNITS),
+        }
+        if values["meanNs"] is None or values["meanNs"] <= 0:
+            raise ValueError("A scheduler benchmark row has no valid positive mean measurement.")
+        return values
+
+    fixed_methods = {"ScheduledGroupTick", "ScheduledAllGroupsTick"}
+    fixed_rows = class_rows("FSM_IntegerRuntimeFixedPopulationSchedulerBenchmarks", fixed_methods)
+    expected_fixed = {
+        (method, eligible, unrelated)
+        for method in fixed_methods
+        for eligible in (1, 10, 100)
+        for unrelated in (0, 100)
+    }
+    fixed: dict[tuple[str, int, int], dict[str, object]] = {}
+    for row in fixed_rows:
+        try:
+            key = (
+                (row.get("Method") or "").strip(),
+                int(row["EligibleDefinitionCount"]),
+                int(row["OtherGroupDefinitionCount"]),
+            )
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError("Fixed-population scheduler report is missing valid workload parameters.") from exc
+        if key in fixed:
+            raise ValueError(f"Duplicate fixed-population scheduler result: {key}.")
+        fixed[key] = {
+            "entryPoint": "groupUpdate" if key[0] == "ScheduledGroupTick" else "allGroupsUpdate",
+            "eligibleDefinitionCount": key[1],
+            "otherGroupDefinitionCount": key[2],
+            **metrics(row),
+        }
+    if set(fixed) != expected_fixed:
+        missing = sorted(expected_fixed - set(fixed))
+        extra = sorted(set(fixed) - expected_fixed)
+        raise ValueError(f"Fixed-population scheduler matrix mismatch; missing={missing}, extra={extra}.")
+
+    process_rates = class_rows("FSM_IntegerRuntimeProcessRateBenchmarks", {"ScheduledTick"})
+    expected_rates = {-1, 0, 1, 2, 5}
+    rates: dict[int, dict[str, object]] = {}
+    for row in process_rates:
+        try:
+            rate = int(row["ProcessRate"])
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError("Process-rate report is missing a valid ProcessRate parameter.") from exc
+        if rate in rates:
+            raise ValueError(f"Duplicate ProcessRate benchmark result: {rate}.")
+        rates[rate] = {"processRate": rate, **metrics(row)}
+    if set(rates) != expected_rates:
+        raise ValueError(
+            f"Process-rate matrix mismatch; missing={sorted(expected_rates - set(rates))}, "
+            f"extra={sorted(set(rates) - expected_rates)}."
+        )
+
+    manual_rows = class_rows("FSM_IntegerRuntimeManualUpdateBenchmarks", {"ManualHandleUpdate"})
+    if len(manual_rows) != 1:
+        raise ValueError(
+            f"Expected exactly one manual-only handle-update result; found {len(manual_rows)}."
+        )
+
+    return {
+        "fixedPopulation": sorted(
+            fixed.values(),
+            key=lambda item: (
+                str(item["entryPoint"]),
+                int(item["eligibleDefinitionCount"]),
+                int(item["otherGroupDefinitionCount"]),
+            ),
+        ),
+        "processRate": [rates[value] for value in sorted(rates)],
+        "manualUpdate": metrics(manual_rows[0]),
+    }
+
+
 def processor_details() -> tuple[str, int | None, int | None]:
     cpuinfo_path = Path("/proc/cpuinfo")
     try:
@@ -166,6 +264,7 @@ def main() -> None:
         raise SystemExit("Run ID and attempt must be positive integers.")
 
     metrics = read_measurements(args.results_dir)
+    scheduler_metrics = read_scheduler_measurements(args.results_dir)
     baseline = metrics["applicationLogic"]["meanNs"]
     integer_handle = metrics["integerHandle"]["meanNs"]
     string_handle = metrics["stringHandle"]["meanNs"]
@@ -181,7 +280,7 @@ def main() -> None:
     processor, logical_processors, physical_cores = processor_details()
     runtime, sdk = dotnet_runtime_details(args.results_dir)
     report = {
-        "schema": "fsm-benchmark.executive-report.v1",
+        "schema": "fsm-benchmark.executive-report.v2",
         "status": "measured",
         "generatedUtc": datetime.now(timezone.utc).isoformat(),
         "source": {
@@ -217,6 +316,7 @@ def main() -> None:
             },
         },
         "measurements": metrics,
+        "schedulerMeasurements": scheduler_metrics,
         "derived": {
             "instanceUpdate": derive(integer_handle, string_handle, baseline),
             "scheduledGroupUpdate": derive(integer_scheduled, string_scheduled, baseline),
