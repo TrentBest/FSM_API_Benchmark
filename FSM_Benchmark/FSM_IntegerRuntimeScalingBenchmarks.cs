@@ -275,12 +275,20 @@ namespace FSM_Benchmark
             }
 
             _runtime.Update(0);
+            VerifyAndResetContexts("processing-group update");
+
+            _runtime.UpdateAll();
+            VerifyAndResetContexts("all-groups update");
+        }
+
+        private void VerifyAndResetContexts(string operation)
+        {
             for (var i = 0; i < _contexts.Length; i++)
             {
                 if (_contexts[i].UpdateCount != 1)
                 {
                     throw new InvalidOperationException(
-                        "Fixed-population fixture did not execute exactly one callback for context " + i +
+                        "Fixed-population " + operation + " did not execute exactly one callback for context " + i +
                         "; observed " + _contexts[i].UpdateCount + ".");
                 }
 
@@ -289,10 +297,18 @@ namespace FSM_Benchmark
         }
 
         [Benchmark]
-        [BenchmarkCategory("FSMAPI.Execution.Update.IntegerRuntime.FixedPopulationDefinitionFanout")]
-        public int ScheduledTick()
+        [BenchmarkCategory("FSMAPI.Execution.Update.IntegerRuntime.FixedPopulationDefinitionFanout.Group")]
+        public int ScheduledGroupTick()
         {
             _runtime.Update(0);
+            return _contexts[0].UpdateCount;
+        }
+
+        [Benchmark]
+        [BenchmarkCategory("FSMAPI.Execution.Update.IntegerRuntime.FixedPopulationDefinitionFanout.AllGroups")]
+        public int ScheduledAllGroupsTick()
+        {
+            _runtime.UpdateAll();
             return _contexts[0].UpdateCount;
         }
     }
