@@ -168,5 +168,58 @@ class ExecutiveReportParserTests(unittest.TestCase):
                 REPORT.read_scheduler_measurements(folder)
 
 
+    def test_accepts_complete_public_api_domain_matrices(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            (folder / "FSM_Benchmark.FSM_DefinitionCreationBenchmarks-report.csv").write_text(
+                "Method,StateCount,Mean,Error,StdDev,Allocated\n"
+                + "\n".join(f"BuildDefinition,{value},100 ns,2 ns,1 ns,64 B" for value in (1, 2, 10, 50))
+                + "\n",
+                encoding="utf-8",
+            )
+            (folder / "FSM_Benchmark.FSM_InstanceCreationBenchmarks-report.csv").write_text(
+                "Method,Mean,Error,StdDev,Allocated\nCreateInstance,80 ns,2 ns,1 ns,48 B\n",
+                encoding="utf-8",
+            )
+            (folder / "FSM_Benchmark.FSM_TransitionScalingBenchmarks-report.csv").write_text(
+                "Method,TransitionCount,Mean,Error,StdDev,Allocated\n"
+                + "\n".join(f"HandleUpdate,{value},30 ns,1 ns,0.8 ns,16 B" for value in (0, 1, 2, 10, 50, 100, 500))
+                + "\n",
+                encoding="utf-8",
+            )
+            query_methods = ("Exists", "GetFSMDefinition", "GetInstance", "GetInstances", "GetAllDefinitionNames")
+            (folder / "FSM_Benchmark.FSM_InteractionBenchmarks-report.csv").write_text(
+                "Method,Mean,Error,StdDev,Allocated\n"
+                + "\n".join(f"{method},20 ns,1 ns,0.8 ns,16 B" for method in query_methods)
+                + "\n",
+                encoding="utf-8",
+            )
+            timer_methods = ("AddFloatTimer", "AddIntTimer", "ResetFloatTimer", "ResetIntTimer", "RemoveFloatTimer", "RemoveIntTimer", "UpdateTimers")
+            (folder / "FSM_Benchmark.FSM_TimerBenchmarks-report.csv").write_text(
+                "Method,Mean,Error,StdDev,Allocated\n"
+                + "\n".join(f"{method},25 ns,1 ns,0.8 ns,16 B" for method in timer_methods)
+                + "\n",
+                encoding="utf-8",
+            )
+            error_methods = ("InvokeInstanceError", "InvokeDefinitionError", "InvokeInternalApiError",
+                             "GetInstanceErrorCounts", "GetDefinitionErrorCounts", "ResetInstanceErrorCount",
+                             "ResetDefinitionErrorCount", "ResetAllErrors")
+            (folder / "FSM_Benchmark.FSM_ErrorBenchmarks-report.csv").write_text(
+                "Method,Mean,Error,StdDev,Allocated\n"
+                + "\n".join(f"{method},35 ns,1 ns,0.8 ns,24 B" for method in error_methods)
+                + "\n",
+                encoding="utf-8",
+            )
+
+            result = REPORT.read_domain_measurements(folder)
+            self.assertEqual(len(result["definitionCreation"]), 4)
+            self.assertEqual(result["instanceCreation"]["meanNs"], 80.0)
+            self.assertEqual(len(result["transitionCardinality"]), 7)
+            self.assertEqual(len(result["interactionQueries"]), 5)
+            self.assertEqual(len(result["timerOperations"]), 7)
+            self.assertEqual(len(result["errorOperations"]), 8)
+
+
+
 if __name__ == "__main__":
     unittest.main()
