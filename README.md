@@ -19,7 +19,7 @@ The integer-backed API measured by this harness comes from a pinned FSM_API deve
 
 ## What we measure
 
-The matched workload executes one active two-state FSM update. Every lane performs the same counter increment and parity-based transition decision. Separate integer-runtime scaling workloads measure one definition with up to one million live handles, a definition-by-instance matrix, fixed-population scheduler fan-out, and sparse definition/state identities. The fixed-population experiment holds 10,000 live handles constant while varying eligible definitions and unrelated definitions in another processing group; it compares both group-scoped `Update(0)` and all-groups `UpdateAll()`. See [Integer Runtime Scaling Benchmarks](docs/INTEGER_RUNTIME_SCALING.md) for exact fixture dimensions and interpretation boundaries. To reproduce the fixed-population scheduler case locally, run `dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj --configuration Release --no-build -- --filter "*FSM_IntegerRuntimeFixedPopulationSchedulerBenchmarks*"` after the Release build; see the scaling guide for the complete setup and evidence caveats.
+The matched workload executes one active two-state FSM update. Every lane performs the same counter increment and parity-based transition decision. Separate integer-runtime scaling workloads measure one definition with up to one million live handles, a definition-by-instance matrix, fixed-population scheduler fan-out, process-rate scheduling and manual-only execution, and sparse definition/state identities. The fixed-population experiment holds 10,000 live handles constant while varying eligible definitions and unrelated definitions in another processing group; it compares both group-scoped `Update(0)` and all-groups `UpdateAll()`. The scheduler fixtures also verify the documented -1/0/positive-N process-rate modes and separate automatic scheduling from explicit manual handle updates. See [Integer Runtime Scaling Benchmarks](docs/INTEGER_RUNTIME_SCALING.md) for exact fixture dimensions and interpretation boundaries. To reproduce the fixed-population scheduler case locally, run `dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj --configuration Release --no-build -- --filter "*FSM_IntegerRuntimeFixedPopulationSchedulerBenchmarks*"` after the Release build; see the scaling guide for the complete setup and evidence caveats.
 
 | Lane | What it measures |
 |---|---|
@@ -39,7 +39,7 @@ The integer-backed runtime is not present in the published FSM_API 1.0.13 releas
 - [Benchmark source and workflows](https://github.com/TrentBest/FSM_API_Benchmark)
 - [Executive report methodology](docs/EXECUTIVE_BENCHMARK_REPORT.md)
 
-Pull requests build the harness and smoke-test the matched workload plus bounded scaling and sparse-identity fixtures. Development-branch changes run the full BenchmarkDotNet evidence workflow, including the million-handle population case and fixed-population scheduler fan-out experiment, preserve the raw CSV output, create the executive summary from the matched measurements, and publish the measured site through CiAi. The same workflow can also be run manually from development. No synthetic or hand-entered performance numbers are used.
+Pull requests build the harness and smoke-test the matched workload plus bounded scaling and sparse-identity fixtures. Development-branch changes run the full BenchmarkDotNet evidence workflow, including the million-handle population case, fixed-population group/all-groups scheduler fan-out, process-rate scheduling, and explicit manual-only handle updates, preserve the raw CSV output, create the executive summary from the matched measurements, and publish the measured site through CiAi. The same workflow can also be run manually from development. No synthetic or hand-entered performance numbers are used.
 
 ## Reproduce the experiment
 
@@ -58,6 +58,8 @@ dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj --configuration Release 
 dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj --configuration Release --no-build -- --filter "*FSM_IntegerRuntimePopulationBenchmarks*"
 dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj --configuration Release --no-build -- --filter "*FSM_IntegerRuntimeDefinitionMatrixBenchmarks*"
 dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj --configuration Release --no-build -- --filter "*FSM_IntegerRuntimeFixedPopulationSchedulerBenchmarks*"
+dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj --configuration Release --no-build -- --filter "*FSM_IntegerRuntimeProcessRateBenchmarks*"
+dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj --configuration Release --no-build -- --filter "*FSM_IntegerRuntimeManualUpdateBenchmarks*"
 dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj --configuration Release --no-build -- --filter "*FSM_IntegerSparse*IdentityBenchmarks*"
 ```
 
