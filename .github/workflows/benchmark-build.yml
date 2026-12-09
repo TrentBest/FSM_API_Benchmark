@@ -86,6 +86,38 @@ jobs:
             --job Dry
           dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj \
             --configuration Release --no-build -- \
+            --filter "*FSM_DefinitionCreationBenchmarks*" \
+            --job Dry
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj \
+            --configuration Release --no-build -- \
+            --filter "*FSM_InstanceCreationBenchmarks*" \
+            --job Dry
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj \
+            --configuration Release --no-build -- \
+            --filter "*FSM_TransitionScalingBenchmarks*" \
+            --job Dry
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj \
+            --configuration Release --no-build -- \
+            --filter "*FSM_InteractionBenchmarks*" \
+            --job Dry
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj \
+            --configuration Release --no-build -- \
+            --filter "*FSM_TimerBenchmarks*" \
+            --job Dry
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj \
+            --configuration Release --no-build -- \
+            --filter "*FSM_ErrorBenchmarks*" \
+            --job Dry
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj \
+            --configuration Release --no-build -- \
+            --filter "*FSM_StringRuntimeProcessRateBenchmarks*" \
+            --job Dry
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj \
+            --configuration Release --no-build -- \
+            --filter "*FSM_StringRuntimeManualUpdateBenchmarks*" \
+            --job Dry
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj \
+            --configuration Release --no-build -- \
             --filter "*FSM_IntegerRuntimeProcessRateBenchmarks*" \
             --job Dry
           dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj \
