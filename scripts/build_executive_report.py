@@ -85,7 +85,7 @@ def read_measurements(results_dir: Path) -> dict[str, dict[str, float | None]]:
 
 
 
-def read_scheduler_measurements(results_dir: Path) -> dict[str, object]:
+def read_scheduler_measurements(results_dir: Path, allow_missing_uncertainty: bool = False) -> dict[str, object]:
     """Read scheduler fixtures by their owning BenchmarkDotNet report files."""
     def class_rows(class_name: str, expected_methods: set[str]) -> list[dict[str, str]]:
         matches = sorted(results_dir.glob(f"*{class_name}-report.csv"))
@@ -95,7 +95,7 @@ def read_scheduler_measurements(results_dir: Path) -> dict[str, object]:
             )
         with matches[0].open(newline="", encoding="utf-8-sig") as stream:
             reader = csv.DictReader(stream)
-            required = {"Method", "Mean", "Error", "StdDev", "Allocated"}
+            required = {"Method", "Mean", "Error", "Allocated"}
             if not reader.fieldnames or not required.issubset(reader.fieldnames):
                 raise ValueError(f"{class_name} report is missing required BenchmarkDotNet columns.")
             return [
@@ -112,6 +112,8 @@ def read_scheduler_measurements(results_dir: Path) -> dict[str, object]:
         }
         if values["meanNs"] is None or values["meanNs"] <= 0:
             raise ValueError("A scheduler benchmark row has no valid positive mean measurement.")
+        if not allow_missing_uncertainty and (values["errorNs"] is None or values["standardDeviationNs"] is None):
+            raise ValueError("A Release scheduler row must include error and standard deviation.")
         return values
 
     fixed_methods = {"ScheduledGroupTick", "ScheduledAllGroupsTick"}
@@ -197,7 +199,7 @@ def read_scheduler_measurements(results_dir: Path) -> dict[str, object]:
 
 
 
-def read_domain_measurements(results_dir: Path) -> dict[str, object]:
+def read_domain_measurements(results_dir: Path, allow_missing_uncertainty: bool = False) -> dict[str, object]:
     """Read the additional public API domain fixtures and reject partial coverage."""
     def class_rows(class_name: str, expected_methods: set[str]) -> list[dict[str, str]]:
         matches = sorted(results_dir.glob(f"*{class_name}-report.csv"))
@@ -224,6 +226,8 @@ def read_domain_measurements(results_dir: Path) -> dict[str, object]:
         }
         if values["meanNs"] is None or values["meanNs"] <= 0:
             raise ValueError("A public API domain benchmark row has no valid positive mean measurement.")
+        if not allow_missing_uncertainty and (values["errorNs"] is None or values["standardDeviationNs"] is None):
+            raise ValueError("A Release API-domain row must include error and standard deviation.")
         return values
 
     def parameter_matrix(
@@ -369,6 +373,7 @@ def main() -> None:
     parser.add_argument("--harness-sha", required=True)
     parser.add_argument("--run-id", required=True)
     parser.add_argument("--run-attempt", required=True, type=int)
+    parser.add_argument("--allow-missing-uncertainty", action="store_true", help="Permit Dry jobs to omit standard deviation/error fields.")
     args = parser.parse_args()
 
     for label, sha in (("source", args.source_sha), ("harness", args.harness_sha)):
@@ -378,8 +383,8 @@ def main() -> None:
         raise SystemExit("Run ID and attempt must be positive integers.")
 
     metrics = read_measurements(args.results_dir)
-    scheduler_metrics = read_scheduler_measurements(args.results_dir)
-    domain_metrics = read_domain_measurements(args.results_dir)
+    scheduler_metrics = read_scheduler_measurements(args.results_dir, allow_missing_uncertainty=args.allow_missing_uncertainty)
+    domain_metrics = read_domain_measurements(args.results_dir, allow_missing_uncertainty=args.allow_missing_uncertainty)
     baseline = metrics["applicationLogic"]["meanNs"]
     integer_handle = metrics["integerHandle"]["meanNs"]
     string_handle = metrics["stringHandle"]["meanNs"]
