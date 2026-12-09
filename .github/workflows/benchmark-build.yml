@@ -63,7 +63,7 @@ jobs:
       - name: Build Release
         run: dotnet build FSM_Benchmark/FSM_Benchmark.csproj --configuration Release --no-restore
 
-      - name: Smoke-run and validate all five matched runtime paths
+      - name: Smoke-run matched, scaling, scheduler, and identity fixtures
         env:
           RUN_ID: ${{ github.run_id }}
           RUN_ATTEMPT: ${{ github.run_attempt }}
