@@ -103,5 +103,57 @@ class ExecutiveReportParserTests(unittest.TestCase):
             self.assertEqual(values["stringScheduled"]["allocatedBytesPerOperation"], 8.0)
 
 
+    def test_accepts_complete_scheduler_matrix_and_manual_path(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            fixed_rows = [
+                "Method,EligibleDefinitionCount,OtherGroupDefinitionCount,Mean,Error,StdDev,Allocated"
+            ]
+            for method in ("ScheduledGroupTick", "ScheduledAllGroupsTick"):
+                for eligible in (1, 10, 100):
+                    for unrelated in (0, 100):
+                        fixed_rows.append(f"{method},{eligible},{unrelated},120 ns,2 ns,1 ns,64 B")
+            (folder / "FSM_Benchmark.FSM_IntegerRuntimeFixedPopulationSchedulerBenchmarks-report.csv").write_text(
+                "\n".join(fixed_rows) + "\n", encoding="utf-8"
+            )
+            rate_rows = ["Method,ProcessRate,Mean,Error,StdDev,Allocated"]
+            for rate in (-1, 0, 1, 2, 5):
+                rate_rows.append(f"ScheduledTick,{rate},25 ns,1 ns,0.8 ns,32 B")
+            (folder / "FSM_Benchmark.FSM_IntegerRuntimeProcessRateBenchmarks-report.csv").write_text(
+                "\n".join(rate_rows) + "\n", encoding="utf-8"
+            )
+            (folder / "FSM_Benchmark.FSM_IntegerRuntimeManualUpdateBenchmarks-report.csv").write_text(
+                "Method,Mean,Error,StdDev,Allocated\nManualHandleUpdate,18 ns,0.5 ns,0.4 ns,16 B\n",
+                encoding="utf-8",
+            )
+
+            result = REPORT.read_scheduler_measurements(folder)
+            self.assertEqual(len(result["fixedPopulation"]), 12)
+            self.assertEqual(len(result["processRate"]), 5)
+            self.assertEqual(result["processRate"][0]["processRate"], -1)
+            self.assertEqual(result["manualUpdate"]["meanNs"], 18.0)
+
+    def test_rejects_incomplete_scheduler_matrix(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            (folder / "FSM_Benchmark.FSM_IntegerRuntimeFixedPopulationSchedulerBenchmarks-report.csv").write_text(
+                "Method,EligibleDefinitionCount,OtherGroupDefinitionCount,Mean,Error,StdDev,Allocated\n"
+                "ScheduledGroupTick,1,0,120 ns,2 ns,1 ns,64 B\n",
+                encoding="utf-8",
+            )
+            (folder / "FSM_Benchmark.FSM_IntegerRuntimeProcessRateBenchmarks-report.csv").write_text(
+                "Method,ProcessRate,Mean,Error,StdDev,Allocated\n"
+                + "\n".join(f"ScheduledTick,{rate},25 ns,1 ns,0.8 ns,32 B" for rate in (-1, 0, 1, 2, 5))
+                + "\n",
+                encoding="utf-8",
+            )
+            (folder / "FSM_Benchmark.FSM_IntegerRuntimeManualUpdateBenchmarks-report.csv").write_text(
+                "Method,Mean,Error,StdDev,Allocated\nManualHandleUpdate,18 ns,0.5 ns,0.4 ns,16 B\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ValueError, "Fixed-population scheduler matrix mismatch"):
+                REPORT.read_scheduler_measurements(folder)
+
+
 if __name__ == "__main__":
     unittest.main()
