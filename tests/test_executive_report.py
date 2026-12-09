@@ -122,16 +122,29 @@ class ExecutiveReportParserTests(unittest.TestCase):
             (folder / "FSM_Benchmark.FSM_IntegerRuntimeProcessRateBenchmarks-report.csv").write_text(
                 "\n".join(rate_rows) + "\n", encoding="utf-8"
             )
+            string_rate_rows = ["Method,ProcessRate,Mean,Error,StdDev,Allocated"]
+            for rate in (-1, 0, 1, 2, 5):
+                string_rate_rows.append(f"ScheduledTick,{rate},35 ns,1 ns,0.9 ns,40 B")
+            (folder / "FSM_Benchmark.FSM_StringRuntimeProcessRateBenchmarks-report.csv").write_text(
+                "\n".join(string_rate_rows) + "\n", encoding="utf-8"
+            )
             (folder / "FSM_Benchmark.FSM_IntegerRuntimeManualUpdateBenchmarks-report.csv").write_text(
                 "Method,Mean,Error,StdDev,Allocated\nManualHandleUpdate,18 ns,0.5 ns,0.4 ns,16 B\n",
                 encoding="utf-8",
             )
 
+            (folder / "FSM_Benchmark.FSM_StringRuntimeManualUpdateBenchmarks-report.csv").write_text(
+                "Method,Mean,Error,StdDev,Allocated\nManualHandleUpdate,22 ns,0.6 ns,0.5 ns,24 B\n",
+                encoding="utf-8",
+            )
             result = REPORT.read_scheduler_measurements(folder)
             self.assertEqual(len(result["fixedPopulation"]), 12)
             self.assertEqual(len(result["processRate"]), 5)
             self.assertEqual(result["processRate"][0]["processRate"], -1)
-            self.assertEqual(result["manualUpdate"]["meanNs"], 18.0)
+            self.assertEqual(result["processRate"][0]["integer"]["meanNs"], 25.0)
+            self.assertEqual(result["processRate"][0]["string"]["meanNs"], 35.0)
+            self.assertEqual(result["manualUpdate"]["integer"]["meanNs"], 18.0)
+            self.assertEqual(result["manualUpdate"]["string"]["meanNs"], 22.0)
 
     def test_rejects_incomplete_scheduler_matrix(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
