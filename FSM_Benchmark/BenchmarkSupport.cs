@@ -17,6 +17,8 @@ namespace FSM_Benchmark
         public sealed class DummyContext : IStateContext
         {
             public int Counter { get; set; }
+            public int SelectedTransition { get; set; }
+            public bool AnyStateEnabled { get; set; }
             public bool Toggle { get; set; }
             public bool IsValid { get; set; } = true;
             public string Name { get; set; } = "BenchmarkContext";
