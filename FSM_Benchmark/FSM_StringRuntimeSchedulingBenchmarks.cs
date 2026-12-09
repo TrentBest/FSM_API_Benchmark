@@ -1,3 +1,4 @@
+using System;
 using BenchmarkDotNet.Attributes;
 using TheSingularityWorkshop.FSM_API;
 using FsmApi = TheSingularityWorkshop.FSM_API.FsmApi;
