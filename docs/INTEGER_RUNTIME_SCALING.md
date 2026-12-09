@@ -54,13 +54,15 @@ Stable IDs:
 - `FSMAPI.Execution.Update.IntegerRuntime.FixedPopulationDefinitionFanout.Group`
 - `FSMAPI.Execution.Update.IntegerRuntime.FixedPopulationDefinitionFanout.AllGroups`
 - `FSMAPI.Execution.Update.IntegerRuntime.ProcessRate`
+- `FSMAPI.Execution.Update.StringRuntime.ProcessRate`
 - `FSMAPI.Execution.Update.IntegerRuntime.ManualHandle.ProcessRateZero`
+- `FSMAPI.Execution.Update.StringRuntime.ManualHandle.ProcessRateZero`
 
 ## Process-rate scheduling and manual execution
 
-`FSM_IntegerRuntimeProcessRateBenchmarks` measures the automatic scheduler path for the documented `ProcessRate` values `-1`, `0`, `1`, `2`, and `5`. Its setup executes ten scheduler ticks and rejects the fixture unless the callback counts match the source contract: -1 and 1 execute every tick, 0 is manual-only, and positive N executes every Nth tick. The timed operation is one scheduler call; for positive N, individual calls intentionally alternate between a scheduler-only gate and a callback-bearing tick.
+`FSM_IntegerRuntimeProcessRateBenchmarks` and `FSM_StringRuntimeProcessRateBenchmarks` measure the integer-backed and string-backed automatic scheduler paths for the same documented `ProcessRate` values `-1`, `0`, `1`, `2`, and `5`. Its setup executes ten scheduler ticks and rejects the fixture unless the callback counts match the source contract: -1 and 1 execute every tick, 0 is manual-only, and positive N executes every Nth tick. The timed operation is one scheduler call; for positive N, individual calls intentionally alternate between a scheduler-only gate and a callback-bearing tick.
 
-`FSM_IntegerRuntimeManualUpdateBenchmarks` separately measures an explicit `FSMHandleInt.Update()` for a manual-only (`ProcessRate=0`) definition. Setup proves that the automatic runtime update does not invoke the callback, primes the explicit handle path, and resets the callback count before measurement.
+`FSM_IntegerRuntimeManualUpdateBenchmarks` and `FSM_StringRuntimeManualUpdateBenchmarks` separately measure explicit handle updates for manual-only (`ProcessRate=0`) definitions. Setup proves that the automatic runtime update does not invoke the callback, primes the explicit handle path, and resets the callback count before measurement.
 
 These are distinct workloads: automatic rate gating must not be conflated with explicit per-handle execution. The benchmark measures the implementation's documented behavior; it does not imply that `ProcessRate=0` disables explicit handle updates.
 
