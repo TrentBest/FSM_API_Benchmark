@@ -98,8 +98,7 @@ jobs:
         run: >-
           dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj
           --configuration Release --no-build --
-          --filter "*FSM_DefinitionCreationBenchmarks*"
-          --filter "*FSM_InstanceCreationBenchmarks*"
+          --filter "*FSM_*CreationBenchmarks*"
 
       - name: Measure transition cardinality
         run: >-
