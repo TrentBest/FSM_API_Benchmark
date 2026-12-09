@@ -11,20 +11,21 @@ The harness builds against the exact FSM_API Git submodule commit recorded in ea
 | Matched execution | Application-logic baseline; integer/string direct-handle update; integer/string scheduled group update | One controlled two-state workload. This is a paired representation comparison, not a universal workload score. |
 | Integer population and scheduler scaling | One definition with growing live populations; definition-by-population matrix; fixed 10,000-handle population with 1/10/100 eligible definitions; group-scoped `Update(0)` versus `UpdateAll()`; 0/100 unrelated definitions | Setup and callback correctness are verified before timing. The fixed-population cases expose definition/handle traversal dimensions without changing total live population. |
 | Process-rate scheduling | Integer-backed and string-backed `ProcessRate` values -1, 0, 1, 2, and 5; explicit handle update for manual-only definitions | Ten-tick setup probes verify callback frequency. Automatic scheduler gating and explicit handle execution are measured separately. |
-| Construction and lifecycle entry | Definition build across 1/2/10/50 states; live-instance creation from an existing definition | Covers creation costs, not teardown, move, unregister, or reset costs. |
-| Transition evaluation | False-transition evaluation across 0/1/2/10/50/100/500 outgoing transitions | Isolates unsuccessful transition scans. Successful transitions, Any-State precedence, guard complexity, and mutation are not yet measured. |
+| Construction and lifecycle | Definition build across 1/2/10/50 states; live-instance creation; instance destruction; definition teardown with 1/10/100 instances; processing-group removal with 1/10/100 definitions; compatible instance move committed at the next update boundary | Covers create/destroy and one deferred move path. Definition mutation, unregister variants, and reset costs remain unmeasured. |
+| Transition evaluation | False-transition evaluation across 0/1/2/10/50/100/500 outgoing transitions; first-match, last-match, no-match, and Any-State-precedence outcomes across 1/10/50/100 outgoing transitions | Isolates unsuccessful scans and verifies selected transition outcomes. Guard complexity, state callback cost, forced transitions, and mutation are not yet measured. |
 | Public interaction queries | Definition existence, definition retrieval, handle retrieval, instance collection retrieval, and definition-name enumeration | One existing group, definition, and instance. Query scaling by registry cardinality is not yet measured. |
 | Timers | Float/integer add, reset, remove, and update operations | Caller-driven timer utility operations with controlled single-entry state; large timer populations and expiry policies are not yet measured. |
 | Diagnostics and error accounting | Instance/definition/internal error reporting; counter reads; per-entry and global counter resets | Thresholds are held above the measured count to avoid mixing deferred teardown into these operations. Thrown callback failures and threshold-triggered cleanup are not yet measured. |
+| Definition transfer/compiler | String-to-integer compilation and integer-to-string reconstruction across 1/2/10/50/100 states | Definition conversion only; live-instance migration and malformed mapping/error paths remain unmeasured. |
 | Integer identity storage | Sparse definition registration and sparse state insertion at increasing integer IDs | Cold-path array growth for one high identity; not a benchmark of dense lookup throughput or large live state graphs. |
 
 ## Explicit gaps and next coverage
 
 The following are not represented as measured capabilities yet. They remain follow-up work rather than implied coverage:
 
-1. **Lifecycle teardown and deferred mutation:** instance destroy, definition unregister/destroy, processing-group removal, move between compatible groups, reset, deferred mutation queue processing, and cleanup under active iteration.
-2. **Transfer and compiler paths:** string-to-integer compilation, integer-to-string reconstruction, validation failures, mapping density, and transfer allocation/cost. These are definition conversion operations, not live-instance migration.
-3. **Transition behavior breadth:** successful transition selection, Any-State precedence, multiple true guards, state entry/exit callback cost, forced transitions, reset, and invalid-context gates.
+1. **Deferred mutation breadth:** modifier operations, queue depth, multiple queued changes, cleanup under active iteration, and reset costs beyond the measured move-at-update-boundary path.
+2. **Transfer edge cases and live migration:** malformed/missing/duplicate mappings, Any-State transfer, validation failures, and live-instance migration semantics.
+3. **Transition behavior breadth:** multiple simultaneously true guards, state entry/exit callback cost, forced transitions, reset, and invalid-context gates.
 4. **Registry/query scaling:** hit/miss behavior across many definitions and groups, name-length sensitivity, instance collection size, and integer-backed query operations.
 5. **Runtime error paths:** thrown callbacks/guards, error-threshold boundary behavior, deferred destruction, and string/integer cleanup parity.
 6. **Timer scaling:** many timers, update cost by cardinality, and explicit expiration/consumer polling patterns.
