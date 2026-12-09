@@ -40,16 +40,19 @@ The measured runtime tick includes its current handle snapshot allocation and de
 
 ## Fixed-population scheduler decomposition
 
-`FSM_IntegerRuntimeFixedPopulationSchedulerBenchmarks` keeps the total live population fixed at 10,000 while varying eligible definitions across 1, 10, and 100. Each eligible definition receives an even share of the handles and is assigned to processing group zero. A second parameter adds 0 or 100 empty definitions in processing group one.
+`FSM_IntegerRuntimeFixedPopulationSchedulerBenchmarks` keeps the total live population fixed at 10,000 while varying eligible definitions across 1, 10, and 100. Each eligible definition receives an even share of the handles and is assigned to processing group zero. A second parameter adds 0 or 100 empty definitions in processing group one. The fixture measures both `Update(0)` (processing-group scoped) and `UpdateAll()` (all registered groups).
 
 This separates two scheduler dimensions:
 
 - **Eligible fan-out:** the same 10,000 handles are distributed over more definitions, exposing repeated per-definition handle filtering without changing total population.
 - **Unrelated definitions:** extra definitions in another processing group expose the cost of scanning definition slots even when those definitions are not eligible for the requested group.
+- **Update scope:** the group-scoped operation filters definitions by group; `UpdateAll()` visits definitions across groups. With empty unrelated definitions present, the pair exposes the additional traversal associated with the all-groups entry point.
 
-The setup verifies exactly one callback per eligible context before timing. It does not change production code or assert a preferred data structure.
+The setup verifies exactly one callback per eligible context through each update entry point before timing. The unrelated definitions have no live handles, so they add definition traversal without adding callback work. The fixture does not change production code or assert a preferred data structure.
 
-Stable ID: `FSMAPI.Execution.Update.IntegerRuntime.FixedPopulationDefinitionFanout`
+Stable IDs:
+- `FSMAPI.Execution.Update.IntegerRuntime.FixedPopulationDefinitionFanout.Group`
+- `FSMAPI.Execution.Update.IntegerRuntime.FixedPopulationDefinitionFanout.AllGroups`
 
 ## Sparse identity storage
 
@@ -73,7 +76,8 @@ Each invocation uses a fresh object so array growth is included in the measureme
 
 - `FSMAPI.Execution.Update.IntegerRuntime.OneDefinition.Population`
 - `FSMAPI.Execution.Update.IntegerRuntime.DefinitionPopulationMatrix`
-- `FSMAPI.Execution.Update.IntegerRuntime.FixedPopulationDefinitionFanout`
+- `FSMAPI.Execution.Update.IntegerRuntime.FixedPopulationDefinitionFanout.Group`
+- `FSMAPI.Execution.Update.IntegerRuntime.FixedPopulationDefinitionFanout.AllGroups`
 - `FSMAPI.Registry.Register.IntegerRuntime.SparseDefinitionID`
 - `FSMAPI.Definition.AddState.IntegerRuntime.SparseStateID`
 
@@ -89,4 +93,4 @@ dotnet build FSM_Benchmark/FSM_Benchmark.csproj --configuration Release --no-res
 dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj --configuration Release --no-build -- --filter "*FSM_IntegerRuntimeFixedPopulationSchedulerBenchmarks*"
 ```
 
-The six parameter combinations hold 10,000 live handles constant across 1/10/100 eligible definitions and 0/100 unrelated definitions. BenchmarkDotNet's local output is a separate machine-specific experiment; do not combine its means with hosted-runner results. The calibrated repository evidence workflow additionally records the exact FSM_API submodule SHA, harness SHA, workflow run/attempt, runtime, runner, and raw CSV artifacts. It runs only from `development` and its successful evidence path also stages the Pages artifact for the governed deployment workflow.
+Each update entry point runs the same six parameter combinations: 10,000 live handles held constant across 1/10/100 eligible definitions and 0/100 unrelated definitions. The resulting twelve cases compare group-scoped `Update(0)` with `UpdateAll()`. BenchmarkDotNet's local output is a separate machine-specific experiment; do not combine its means with hosted-runner results. The calibrated repository evidence workflow additionally records the exact FSM_API submodule SHA, harness SHA, workflow run/attempt, runtime, runner, and raw CSV artifacts. It runs only from `development` and its successful evidence path also stages the Pages artifact for the governed deployment workflow.
