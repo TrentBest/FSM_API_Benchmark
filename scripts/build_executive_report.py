@@ -209,7 +209,7 @@ def read_domain_measurements(results_dir: Path, allow_missing_uncertainty: bool 
             )
         with matches[0].open(newline="", encoding="utf-8-sig") as stream:
             reader = csv.DictReader(stream)
-            required = {"Method", "Mean", "Error", "StdDev", "Allocated"}
+            required = {"Method", "Mean", "Error", "Allocated"}
             if not reader.fieldnames or not required.issubset(reader.fieldnames):
                 raise ValueError(f"{class_name} report is missing required BenchmarkDotNet columns.")
             return [
