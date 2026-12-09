@@ -211,10 +211,48 @@ class ExecutiveReportParserTests(unittest.TestCase):
                 encoding="utf-8",
             )
 
+            outcome_rows = ["Method,TransitionCount,Outcome,Mean,Error,StdDev,Allocated"]
+            for count in (1, 10, 50, 100):
+                for outcome in ("FirstMatch", "LastMatch", "NoMatch", "AnyStatePrecedence"):
+                    outcome_rows.append(f"HandleUpdate,{count},{outcome},40 ns,1 ns,0.8 ns,16 B")
+            (folder / "FSM_Benchmark.FSM_TransitionOutcomeBenchmarks-report.csv").write_text(
+                "\n".join(outcome_rows) + "\n", encoding="utf-8"
+            )
+            (folder / "FSM_Benchmark.FSM_DestroyInstanceBenchmarks-report.csv").write_text(
+                "Method,Mean,Error,StdDev,Allocated\nDestroyInstance,45 ns,1 ns,0.8 ns,24 B\n",
+                encoding="utf-8",
+            )
+            destroy_rows = ["Method,InstanceCount,Mean,Error,StdDev,Allocated"]
+            remove_rows = ["Method,DefinitionCount,Mean,Error,StdDev,Allocated"]
+            for count in (1, 10, 100):
+                destroy_rows.append(f"DestroyDefinitionWithInstances,{count},50 ns,1 ns,0.8 ns,32 B")
+                remove_rows.append(f"RemoveProcessingGroup,{count},60 ns,1 ns,0.8 ns,40 B")
+            (folder / "FSM_Benchmark.FSM_DestroyDefinitionBenchmarks-report.csv").write_text(
+                "\n".join(destroy_rows) + "\n", encoding="utf-8"
+            )
+            (folder / "FSM_Benchmark.FSM_RemoveProcessingGroupBenchmarks-report.csv").write_text(
+                "\n".join(remove_rows) + "\n", encoding="utf-8"
+            )
+            (folder / "FSM_Benchmark.FSM_MoveInstanceBenchmarks-report.csv").write_text(
+                "Method,Mean,Error,StdDev,Allocated\nMoveInstanceAndCommitAtUpdateBoundary,70 ns,1 ns,0.8 ns,48 B\n",
+                encoding="utf-8",
+            )
+            transfer_rows = ["Method,StateCount,Mean,Error,StdDev,Allocated"]
+            for method in ("ToInteger", "Decompile"):
+                for count in (1, 2, 10, 50, 100):
+                    transfer_rows.append(f"{method},{count},90 ns,2 ns,1 ns,64 B")
+            (folder / "FSM_Benchmark.FSM_TransferCompilationBenchmarks-report.csv").write_text(
+                "\n".join(transfer_rows) + "\n", encoding="utf-8"
+            )
+
             result = REPORT.read_domain_measurements(folder)
             self.assertEqual(len(result["definitionCreation"]), 4)
             self.assertEqual(result["instanceCreation"]["meanNs"], 80.0)
             self.assertEqual(len(result["transitionCardinality"]), 7)
+            self.assertEqual(len(result["transitionOutcomes"]), 16)
+            self.assertEqual(len(result["lifecycleTeardown"]["destroyDefinition"]), 3)
+            self.assertEqual(len(result["lifecycleTeardown"]["removeProcessingGroup"]), 3)
+            self.assertEqual(len(result["transferCompilation"]), 10)
             self.assertEqual(len(result["interactionQueries"]), 5)
             self.assertEqual(len(result["timerOperations"]), 7)
             self.assertEqual(len(result["errorOperations"]), 8)
