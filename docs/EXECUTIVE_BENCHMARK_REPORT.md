@@ -55,7 +55,7 @@ The harness and workflows target .NET 10. The current hosted-runner result is co
 
 The executive report includes a separate scheduler evidence section generated from the same BenchmarkDotNet run as the matched comparison. It requires the complete fixed-population matrix (two entry points × three eligible-definition counts × two unrelated-definition counts), all five integer and string process-rate cases, and both integer and string manual-only explicit handle-update cases. The parser rejects missing, duplicate, malformed, or unexpected parameter combinations rather than publishing a partial matrix.
 
-Scheduler values are presented as workload-specific mean time, uncertainty, and allocation. The report does not collapse the cases into a universal score or infer a data-structure complexity guarantee. The raw CSV files remain in the run artifact, and the page links to the exact workflow run. A PR Dry run validates fixture and report shape; it is not calibrated performance evidence.
+Scheduler values are presented as workload-specific integer/string mean time and allocation. The report also requires complete construction, transition-cardinality, interaction-query, timer, and diagnostic matrices; each station reports mean time, uncertainty, and allocation. The report does not collapse the cases into a universal score or infer a data-structure complexity guarantee. The raw CSV files remain in the run artifact, and the page links to the exact workflow run. A PR Dry run validates fixture and report shape; it is not calibrated performance evidence.
 
 ## Relationship to CiAi
 
