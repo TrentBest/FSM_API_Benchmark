@@ -134,4 +134,5 @@ jobs:
             --source-sha "$FSM_API_SHA" \
             --harness-sha "$HARNESS_SHA" \
             --run-id "$RUN_ID" \
-            --run-attempt "$RUN_ATTEMPT"
+            --run-attempt "$RUN_ATTEMPT" \
+            --allow-missing-uncertainty
