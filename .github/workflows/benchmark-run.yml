@@ -94,6 +94,43 @@ jobs:
           --configuration Release --no-build --
           --filter "*FSM_IntegerRuntimeFixedPopulationSchedulerBenchmarks*"
 
+      - name: Measure definition construction and instance creation
+        run: >-
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj
+          --configuration Release --no-build --
+          --filter "*FSM_DefinitionCreationBenchmarks*"
+          --filter "*FSM_InstanceCreationBenchmarks*"
+
+      - name: Measure transition cardinality
+        run: >-
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj
+          --configuration Release --no-build --
+          --filter "*FSM_TransitionScalingBenchmarks*"
+
+      - name: Measure public interaction queries
+        run: >-
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj
+          --configuration Release --no-build --
+          --filter "*FSM_InteractionBenchmarks*"
+
+      - name: Measure float and integer timers
+        run: >-
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj
+          --configuration Release --no-build --
+          --filter "*FSM_TimerBenchmarks*"
+
+      - name: Measure diagnostic and error accounting
+        run: >-
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj
+          --configuration Release --no-build --
+          --filter "*FSM_ErrorBenchmarks*"
+
+      - name: Measure string runtime process-rate and manual paths
+        run: >-
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj
+          --configuration Release --no-build --
+          --filter "*FSM_StringRuntime*Benchmarks*"
+
       - name: Measure integer runtime process-rate scheduling
         run: >-
           dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj
