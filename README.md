@@ -9,7 +9,7 @@
 
 [![Sith Policy](assets/sith-policy.svg)](https://github.com/TrentBest/FSM_API_Benchmark/actions/workflows/sith-policy.yml)
 
-**[Open the executive performance brief](https://trentbest.github.io/FSM_API_Benchmark/)** — a plain-language comparison of application logic alone, integer-backed FSM execution, and string-backed FSM execution. The report remains empty until a matched, successful benchmark run produces every required measurement.
+**[Enter the Workshop Performance Laboratory](https://trentbest.github.io/FSM_API_Benchmark/)** — the foundry's evidence room for controlled FSM runtime and scaling experiments. The report renders measurements only when a matched, successful BenchmarkDotNet run produces every required lane.
 
 ## Place in the Workshop
 
@@ -40,6 +40,28 @@ The integer-backed runtime is not present in the published FSM_API 1.0.13 releas
 - [Executive report methodology](docs/EXECUTIVE_BENCHMARK_REPORT.md)
 
 Pull requests build the harness and smoke-test the matched workload plus bounded scaling and sparse-identity fixtures. Development-branch changes run the full BenchmarkDotNet evidence workflow, including the million-handle population case and fixed-population scheduler fan-out experiment, preserve the raw CSV output, create the executive summary from the matched measurements, and publish the measured site through CiAi. The same workflow can also be run manually from development. No synthetic or hand-entered performance numbers are used.
+
+## Reproduce the experiment
+
+The harness targets .NET 10 and builds against an immutable Git submodule pin of FSM_API development source. Start from a recursive clone so the measured dependency is present:
+
+```bash
+git clone --recurse-submodules https://github.com/TrentBest/FSM_API_Benchmark.git
+cd FSM_API_Benchmark
+dotnet --version
+git -C external/FSM_API rev-parse HEAD
+dotnet restore FSM_Benchmark/FSM_Benchmark.csproj
+dotnet build FSM_Benchmark/FSM_Benchmark.csproj --configuration Release --no-restore
+python3 -m unittest discover -s tests -p "test_*.py"
+dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj --configuration Release --no-build -- --validate
+dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj --configuration Release --no-build -- --filter "*FSM_IntegerStringComparisonBenchmark*"
+dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj --configuration Release --no-build -- --filter "*FSM_IntegerRuntimePopulationBenchmarks*"
+dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj --configuration Release --no-build -- --filter "*FSM_IntegerRuntimeDefinitionMatrixBenchmarks*"
+dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj --configuration Release --no-build -- --filter "*FSM_IntegerRuntimeFixedPopulationSchedulerBenchmarks*"
+dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj --configuration Release --no-build -- --filter "*FSM_IntegerSparse*IdentityBenchmarks*"
+```
+
+These commands reproduce the harness locally; they do not recreate the GitHub-hosted runner environment. Treat local measurements as a separate experiment. The development evidence workflow records the exact FSM_API SHA, harness SHA, workflow run and attempt, .NET runtime/SDK, operating system, architecture, processor, and raw BenchmarkDotNet CSV artifacts. See the [evidence workflow](https://github.com/TrentBest/FSM_API_Benchmark/actions/workflows/benchmark-run.yml) and [report methodology](docs/EXECUTIVE_BENCHMARK_REPORT.md).
 
 ## Why CiAi is linked
 
