@@ -7,16 +7,20 @@ using FsmApi = TheSingularityWorkshop.FSM_API.FsmApi;
 namespace FSM_Benchmark
 {
     /// <summary>
-    /// Measures explicit diagnostic and error-accounting operations without triggering
-    /// threshold cleanup. Invocation-level setup re-seeds destructive reset operations so
-    /// every timed invocation receives the same populated precondition.
+    /// Measures diagnostic and error-accounting operations without threshold-triggered cleanup.
+    /// Destructive counter resets use batched, per-iteration preconditions: every timed batch
+    /// begins with populated counters, and each batch processes enough entries to be measurable.
     /// </summary>
     [MemoryDiagnoser]
     public class FSM_ErrorBenchmarks
     {
         private const string Group = "ErrorBenchmarkGroup";
         private const string Fsm = "ErrorBenchmarkFSM";
+        private const int BatchSize = 1024;
+        private const int ResetAllEntryCount = 10000;
         private FSMHandle _handle = null!;
+        private FSMHandle[] _handles = Array.Empty<FSMHandle>();
+        private string[] _definitionNames = Array.Empty<string>();
         private Exception _exception = null!;
         private int _originalInstanceThreshold;
         private int _originalDefinitionThreshold;
@@ -26,11 +30,6 @@ namespace FSM_Benchmark
         {
             _originalInstanceThreshold = FsmApi.Error.InstanceErrorThreshold;
             _originalDefinitionThreshold = FsmApi.Error.DefinitionErrorThreshold;
-        }
-
-        [IterationSetup]
-        public void Setup()
-        {
             BenchmarkSupport.Reset();
             FsmApi.Error.InstanceErrorThreshold = int.MaxValue;
             FsmApi.Error.DefinitionErrorThreshold = int.MaxValue;
@@ -42,32 +41,52 @@ namespace FSM_Benchmark
 
             _handle = FsmApi.Create.CreateInstance(Fsm, new BenchmarkSupport.DummyContext(), Group);
             _exception = new InvalidOperationException("Benchmark exception");
-
-            SeedInstanceErrorCount();
-            SeedDefinitionErrorCount();
         }
 
-        [InvocationSetup(Target = nameof(ResetInstanceErrorCount))]
-        public void SetupResetInstanceErrorCount() => SeedInstanceErrorCount();
+        [IterationSetup(Target = nameof(ResetInstanceErrorCount))]
+        public void SetupResetInstanceErrorCount()
+        {
+            BenchmarkSupport.Reset();
+            FsmApi.Error.InstanceErrorThreshold = int.MaxValue;
+            FsmApi.Error.DefinitionErrorThreshold = int.MaxValue;
+            FsmApi.Create.CreateFiniteStateMachine(Fsm, processRate: 1, processingGroup: Group)
+                .State("State_0", null, null, null)
+                .WithInitialState("State_0")
+                .BuildDefinition();
 
-        [InvocationSetup(Target = nameof(ResetDefinitionErrorCount))]
-        public void SetupResetDefinitionErrorCount() => SeedDefinitionErrorCount();
+            _handles = new FSMHandle[BatchSize];
+            for (var i = 0; i < BatchSize; i++)
+            {
+                var handle = FsmApi.Create.CreateInstance(Fsm, new BenchmarkSupport.DummyContext(), Group);
+                _handles[i] = handle;
+                FsmApi.Error.InvokeInstanceError(handle, "Seed instance error count", _exception, Group);
+            }
+        }
 
-        [InvocationSetup(Target = nameof(ResetAllErrors))]
+        [IterationSetup(Target = nameof(ResetDefinitionErrorCount))]
+        public void SetupResetDefinitionErrorCount()
+        {
+            BenchmarkSupport.Reset();
+            FsmApi.Error.InstanceErrorThreshold = int.MaxValue;
+            FsmApi.Error.DefinitionErrorThreshold = int.MaxValue;
+            _definitionNames = new string[BatchSize];
+            for (var i = 0; i < BatchSize; i++)
+            {
+                var name = $"ResetDefinition_{i:D4}";
+                _definitionNames[i] = name;
+                FsmApi.Error.InvokeDefinitionError(name, Group);
+            }
+        }
+
+        [IterationSetup(Target = nameof(ResetAllErrors))]
         public void SetupResetAllErrors()
         {
-            SeedInstanceErrorCount();
-            SeedDefinitionErrorCount();
+            BenchmarkSupport.Reset();
+            FsmApi.Error.InstanceErrorThreshold = int.MaxValue;
+            FsmApi.Error.DefinitionErrorThreshold = int.MaxValue;
+            for (var i = 0; i < ResetAllEntryCount; i++)
+                FsmApi.Error.InvokeDefinitionError($"ResetAllDefinition_{i:D5}", Group);
         }
-
-        private void SeedInstanceErrorCount() =>
-            FsmApi.Error.InvokeInstanceError(_handle, "Seed instance error count", _exception, Group);
-
-        private void SeedDefinitionErrorCount() =>
-            FsmApi.Error.InvokeDefinitionError(Fsm, Group);
-
-        [IterationCleanup]
-        public void IterationCleanup() => BenchmarkSupport.Reset();
 
         [GlobalCleanup]
         public void GlobalCleanup()
@@ -98,13 +117,21 @@ namespace FSM_Benchmark
         [BenchmarkCategory("FSMAPI.Error.GetDefinitionCounts")]
         public Dictionary<string, int> GetDefinitionErrorCounts() => FsmApi.Error.GetDefinitionErrorCounts();
 
-        [Benchmark]
+        [Benchmark(OperationsPerInvoke = BatchSize)]
         [BenchmarkCategory("FSMAPI.Error.ResetInstanceCount")]
-        public void ResetInstanceErrorCount() => FsmApi.Error.ResetInstanceErrorCount(_handle);
+        public void ResetInstanceErrorCount()
+        {
+            for (var i = 0; i < BatchSize; i++)
+                FsmApi.Error.ResetInstanceErrorCount(_handles[i]);
+        }
 
-        [Benchmark]
+        [Benchmark(OperationsPerInvoke = BatchSize)]
         [BenchmarkCategory("FSMAPI.Error.ResetDefinitionCount")]
-        public void ResetDefinitionErrorCount() => FsmApi.Error.ResetDefinitionErrorCount(Fsm);
+        public void ResetDefinitionErrorCount()
+        {
+            for (var i = 0; i < BatchSize; i++)
+                FsmApi.Error.ResetDefinitionErrorCount(_definitionNames[i]);
+        }
 
         [Benchmark]
         [BenchmarkCategory("FSMAPI.Error.ResetAll")]
