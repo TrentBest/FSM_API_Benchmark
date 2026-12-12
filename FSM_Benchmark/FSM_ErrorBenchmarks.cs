@@ -8,7 +8,8 @@ namespace FSM_Benchmark
 {
     /// <summary>
     /// Measures explicit diagnostic and error-accounting operations without triggering
-    /// threshold cleanup. Each iteration begins with populated instance and definition counters.
+    /// threshold cleanup. Invocation-level setup re-seeds destructive reset operations so
+    /// every timed invocation receives the same populated precondition.
     /// </summary>
     [MemoryDiagnoser]
     public class FSM_ErrorBenchmarks
@@ -42,9 +43,28 @@ namespace FSM_Benchmark
             _handle = FsmApi.Create.CreateInstance(Fsm, new BenchmarkSupport.DummyContext(), Group);
             _exception = new InvalidOperationException("Benchmark exception");
 
-            FsmApi.Error.InvokeInstanceError(_handle, "Seed instance error count", _exception, Group);
-            FsmApi.Error.InvokeDefinitionError(Fsm, Group);
+            SeedInstanceErrorCount();
+            SeedDefinitionErrorCount();
         }
+
+        [InvocationSetup(Target = nameof(ResetInstanceErrorCount))]
+        public void SetupResetInstanceErrorCount() => SeedInstanceErrorCount();
+
+        [InvocationSetup(Target = nameof(ResetDefinitionErrorCount))]
+        public void SetupResetDefinitionErrorCount() => SeedDefinitionErrorCount();
+
+        [InvocationSetup(Target = nameof(ResetAllErrors))]
+        public void SetupResetAllErrors()
+        {
+            SeedInstanceErrorCount();
+            SeedDefinitionErrorCount();
+        }
+
+        private void SeedInstanceErrorCount() =>
+            FsmApi.Error.InvokeInstanceError(_handle, "Seed instance error count", _exception, Group);
+
+        private void SeedDefinitionErrorCount() =>
+            FsmApi.Error.InvokeDefinitionError(Fsm, Group);
 
         [IterationCleanup]
         public void IterationCleanup() => BenchmarkSupport.Reset();
