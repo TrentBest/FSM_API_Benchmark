@@ -5,7 +5,8 @@ namespace FSM_Benchmark
 {
     /// <summary>
     /// Measures the caller-driven float and integer timer subsystem independently of FSM execution.
-    /// Each operation receives a known timer state from IterationSetup.
+    /// Invocation-level setup restores each operation's precondition before every timed call, so
+    /// removal and update benchmarks never silently degrade into missing-key/no-op measurements.
     /// </summary>
     [MemoryDiagnoser]
     public class FSM_TimerBenchmarks
@@ -13,44 +14,31 @@ namespace FSM_Benchmark
         private const string FloatKey = "BenchmarkFloatTimer";
         private const string IntKey = "BenchmarkIntTimer";
 
-        [IterationSetup(Target = nameof(AddFloatTimer))]
-        public void SetupAddFloat() => BenchmarkSupport.Reset();
+        [InvocationSetup(Target = nameof(AddFloatTimer))]
+        public void SetupAddFloat() => FsmApi.Interaction.FSMTimers.RemoveFloatTimer(FloatKey);
 
-        [IterationSetup(Target = nameof(AddIntTimer))]
-        public void SetupAddInt() => BenchmarkSupport.Reset();
+        [InvocationSetup(Target = nameof(AddIntTimer))]
+        public void SetupAddInt() => FsmApi.Interaction.FSMTimers.RemoveIntTimer(IntKey);
 
-        [IterationSetup(Target = nameof(ResetFloatTimer))]
-        public void SetupResetFloat()
-        {
-            BenchmarkSupport.Reset();
+        [InvocationSetup(Target = nameof(ResetFloatTimer))]
+        public void SetupResetFloat() =>
             FsmApi.Interaction.FSMTimers.AddOrSetFloatTimer(FloatKey, 1.0f);
-        }
 
-        [IterationSetup(Target = nameof(ResetIntTimer))]
-        public void SetupResetInt()
-        {
-            BenchmarkSupport.Reset();
+        [InvocationSetup(Target = nameof(ResetIntTimer))]
+        public void SetupResetInt() =>
             FsmApi.Interaction.FSMTimers.AddOrSetIntTimer(IntKey, 1);
-        }
 
-        [IterationSetup(Target = nameof(RemoveFloatTimer))]
-        public void SetupRemoveFloat()
-        {
-            BenchmarkSupport.Reset();
+        [InvocationSetup(Target = nameof(RemoveFloatTimer))]
+        public void SetupRemoveFloat() =>
             FsmApi.Interaction.FSMTimers.AddOrSetFloatTimer(FloatKey, 1.0f);
-        }
 
-        [IterationSetup(Target = nameof(RemoveIntTimer))]
-        public void SetupRemoveInt()
-        {
-            BenchmarkSupport.Reset();
+        [InvocationSetup(Target = nameof(RemoveIntTimer))]
+        public void SetupRemoveInt() =>
             FsmApi.Interaction.FSMTimers.AddOrSetIntTimer(IntKey, 1);
-        }
 
-        [IterationSetup(Target = nameof(UpdateTimers))]
+        [InvocationSetup(Target = nameof(UpdateTimers))]
         public void SetupUpdateTimers()
         {
-            BenchmarkSupport.Reset();
             FsmApi.Interaction.FSMTimers.AddOrSetFloatTimer(FloatKey, 1.0f);
             FsmApi.Interaction.FSMTimers.AddOrSetIntTimer(IntKey, 1);
         }
