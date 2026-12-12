@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert one matched BenchmarkDotNet CSV run into a fail-closed executive summary."""
+"""Convert one matched and scheduler BenchmarkDotNet run into a fail-closed report."""
 from __future__ import annotations
 
 import argparse
@@ -84,6 +84,312 @@ def read_measurements(results_dir: Path) -> dict[str, dict[str, float | None]]:
     return rows
 
 
+
+def read_scheduler_measurements(results_dir: Path, allow_missing_uncertainty: bool = False) -> dict[str, object]:
+    """Read scheduler fixtures by their owning BenchmarkDotNet report files."""
+    def class_rows(class_name: str, expected_methods: set[str]) -> list[dict[str, str]]:
+        matches = sorted(results_dir.glob(f"*{class_name}-report.csv"))
+        if len(matches) != 1:
+            raise ValueError(
+                f"Expected exactly one CSV report for {class_name}; found {len(matches)}."
+            )
+        with matches[0].open(newline="", encoding="utf-8-sig") as stream:
+            reader = csv.DictReader(stream)
+            required = {"Method", "Mean", "Error", "Allocated"}
+            if not reader.fieldnames or not required.issubset(reader.fieldnames):
+                raise ValueError(f"{class_name} report is missing required BenchmarkDotNet columns.")
+            return [
+                row for row in reader
+                if (row.get("Method") or "").strip() in expected_methods
+            ]
+
+    def metrics(row: dict[str, str]) -> dict[str, float | None]:
+        values = {
+            "meanNs": parse_quantity(row.get("Mean"), TIME_UNITS_TO_NS),
+            "errorNs": parse_quantity(row.get("Error"), TIME_UNITS_TO_NS),
+            "standardDeviationNs": parse_quantity(row.get("StdDev"), TIME_UNITS_TO_NS),
+            "allocatedBytesPerOperation": parse_quantity(row.get("Allocated"), BYTE_UNITS),
+        }
+        if values["meanNs"] is None or values["meanNs"] <= 0:
+            raise ValueError("A scheduler benchmark row has no valid positive mean measurement.")
+        if not allow_missing_uncertainty and (values["errorNs"] is None or values["standardDeviationNs"] is None):
+            raise ValueError("A Release scheduler row must include error and standard deviation.")
+        return values
+
+    fixed_methods = {"ScheduledGroupTick", "ScheduledAllGroupsTick"}
+    fixed_rows = class_rows("FSM_IntegerRuntimeFixedPopulationSchedulerBenchmarks", fixed_methods)
+    expected_fixed = {
+        (method, eligible, unrelated)
+        for method in fixed_methods
+        for eligible in (1, 10, 100)
+        for unrelated in (0, 100)
+    }
+    fixed: dict[tuple[str, int, int], dict[str, object]] = {}
+    for row in fixed_rows:
+        try:
+            key = (
+                (row.get("Method") or "").strip(),
+                int(row["EligibleDefinitionCount"]),
+                int(row["OtherGroupDefinitionCount"]),
+            )
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError("Fixed-population scheduler report is missing valid workload parameters.") from exc
+        if key in fixed:
+            raise ValueError(f"Duplicate fixed-population scheduler result: {key}.")
+        fixed[key] = {
+            "entryPoint": "groupUpdate" if key[0] == "ScheduledGroupTick" else "allGroupsUpdate",
+            "eligibleDefinitionCount": key[1],
+            "otherGroupDefinitionCount": key[2],
+            **metrics(row),
+        }
+    if set(fixed) != expected_fixed:
+        missing = sorted(expected_fixed - set(fixed))
+        extra = sorted(set(fixed) - expected_fixed)
+        raise ValueError(f"Fixed-population scheduler matrix mismatch; missing={missing}, extra={extra}.")
+
+    expected_rates = {-1, 0, 1, 2, 5}
+
+    def read_rate_rows(class_name: str) -> dict[int, dict[str, object]]:
+        rows = class_rows(class_name, {"ScheduledTick"})
+        values: dict[int, dict[str, object]] = {}
+        for row in rows:
+            try:
+                rate = int(row["ProcessRate"])
+            except (KeyError, TypeError, ValueError) as exc:
+                raise ValueError(f"{class_name} report is missing a valid ProcessRate parameter.") from exc
+            if rate in values:
+                raise ValueError(f"Duplicate ProcessRate benchmark result in {class_name}: {rate}.")
+            values[rate] = {"processRate": rate, **metrics(row)}
+        if set(values) != expected_rates:
+            raise ValueError(
+                f"{class_name} process-rate matrix mismatch; missing={sorted(expected_rates - set(values))}, "
+                f"extra={sorted(set(values) - expected_rates)}."
+            )
+        return values
+
+    integer_rates = read_rate_rows("FSM_IntegerRuntimeProcessRateBenchmarks")
+    string_rates = read_rate_rows("FSM_StringRuntimeProcessRateBenchmarks")
+
+    integer_manual_rows = class_rows("FSM_IntegerRuntimeManualUpdateBenchmarks", {"ManualHandleUpdate"})
+    string_manual_rows = class_rows("FSM_StringRuntimeManualUpdateBenchmarks", {"ManualHandleUpdate"})
+    if len(integer_manual_rows) != 1 or len(string_manual_rows) != 1:
+        raise ValueError(
+            "Expected exactly one integer and one string manual-only handle-update result; "
+            f"found integer={len(integer_manual_rows)}, string={len(string_manual_rows)}."
+        )
+
+    return {
+        "fixedPopulation": sorted(
+            fixed.values(),
+            key=lambda item: (
+                str(item["entryPoint"]),
+                int(item["eligibleDefinitionCount"]),
+                int(item["otherGroupDefinitionCount"]),
+            ),
+        ),
+        "processRate": [
+            {"processRate": value, "integer": integer_rates[value], "string": string_rates[value]}
+            for value in sorted(expected_rates)
+        ],
+        "manualUpdate": {
+            "integer": metrics(integer_manual_rows[0]),
+            "string": metrics(string_manual_rows[0]),
+        },
+    }
+
+
+
+def read_domain_measurements(results_dir: Path, allow_missing_uncertainty: bool = False) -> dict[str, object]:
+    """Read the additional public API domain fixtures and reject partial coverage."""
+    def class_rows(class_name: str, expected_methods: set[str]) -> list[dict[str, str]]:
+        matches = sorted(results_dir.glob(f"*{class_name}-report.csv"))
+        if len(matches) != 1:
+            raise ValueError(
+                f"Expected exactly one CSV report for {class_name}; found {len(matches)}."
+            )
+        with matches[0].open(newline="", encoding="utf-8-sig") as stream:
+            reader = csv.DictReader(stream)
+            required = {"Method", "Mean", "Error", "Allocated"}
+            if not reader.fieldnames or not required.issubset(reader.fieldnames):
+                raise ValueError(f"{class_name} report is missing required BenchmarkDotNet columns.")
+            return [
+                row for row in reader
+                if (row.get("Method") or "").strip() in expected_methods
+            ]
+
+    def metrics(row: dict[str, str]) -> dict[str, float | None]:
+        values = {
+            "meanNs": parse_quantity(row.get("Mean"), TIME_UNITS_TO_NS),
+            "errorNs": parse_quantity(row.get("Error"), TIME_UNITS_TO_NS),
+            "standardDeviationNs": parse_quantity(row.get("StdDev"), TIME_UNITS_TO_NS),
+            "allocatedBytesPerOperation": parse_quantity(row.get("Allocated"), BYTE_UNITS),
+        }
+        if values["meanNs"] is None or values["meanNs"] <= 0:
+            raise ValueError("A public API domain benchmark row has no valid positive mean measurement.")
+        if not allow_missing_uncertainty and (values["errorNs"] is None or values["standardDeviationNs"] is None):
+            raise ValueError("A Release API-domain row must include error and standard deviation.")
+        return values
+
+    def parameter_matrix(
+        class_name: str,
+        method: str,
+        parameter: str,
+        expected_values: set[int],
+    ) -> list[dict[str, object]]:
+        rows = class_rows(class_name, {method})
+        results: dict[int, dict[str, object]] = {}
+        for row in rows:
+            try:
+                value = int(row[parameter])
+            except (KeyError, TypeError, ValueError) as exc:
+                raise ValueError(f"{class_name} report is missing valid {parameter} parameters.") from exc
+            if value in results:
+                raise ValueError(f"Duplicate {class_name} result for {parameter}={value}.")
+            results[value] = {parameter[0].lower() + parameter[1:]: value, **metrics(row)}
+        if set(results) != expected_values:
+            raise ValueError(
+                f"{class_name} matrix mismatch; missing={sorted(expected_values - set(results))}, "
+                f"extra={sorted(set(results) - expected_values)}."
+            )
+        return [results[value] for value in sorted(expected_values)]
+
+    def unique_methods(class_name: str, expected_methods: set[str]) -> list[dict[str, object]]:
+        rows = class_rows(class_name, expected_methods)
+        values: dict[str, dict[str, object]] = {}
+        for row in rows:
+            method = (row.get("Method") or "").strip()
+            if method in values:
+                raise ValueError(f"Duplicate {class_name} result for method {method}.")
+            values[method] = {"operation": method, **metrics(row)}
+        if set(values) != expected_methods:
+            raise ValueError(
+                f"{class_name} method matrix mismatch; missing={sorted(expected_methods - set(values))}, "
+                f"extra={sorted(set(values) - expected_methods)}."
+            )
+        return [values[name] for name in sorted(expected_methods)]
+
+    instance_rows = class_rows("FSM_InstanceCreationBenchmarks", {"CreateInstance"})
+    if len(instance_rows) != 1:
+        raise ValueError(
+            f"Expected exactly one instance-creation result; found {len(instance_rows)}."
+        )
+
+    transition_outcome_methods = {"HandleUpdate"}
+    transition_outcome_rows = class_rows("FSM_TransitionOutcomeBenchmarks", transition_outcome_methods)
+    expected_outcomes = {"FirstMatch", "LastMatch", "NoMatch", "AnyStatePrecedence"}
+    expected_transition_outcomes = {
+        (count, outcome)
+        for count in (1, 10, 50, 100)
+        for outcome in expected_outcomes
+    }
+    transition_outcomes: dict[tuple[int, str], dict[str, object]] = {}
+    for row in transition_outcome_rows:
+        try:
+            key = (int(row["TransitionCount"]), (row.get("Outcome") or "").strip())
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError("Transition-outcome report is missing valid cardinality/outcome parameters.") from exc
+        if key in transition_outcomes:
+            raise ValueError(f"Duplicate transition-outcome result: {key}.")
+        transition_outcomes[key] = {
+            "transitionCount": key[0],
+            "outcome": key[1],
+            **metrics(row),
+        }
+    if set(transition_outcomes) != expected_transition_outcomes:
+        missing = sorted(expected_transition_outcomes - set(transition_outcomes))
+        extra = sorted(set(transition_outcomes) - expected_transition_outcomes)
+        raise ValueError(f"Transition-outcome matrix mismatch; missing={missing}, extra={extra}.")
+
+    destroy_instance = unique_methods("FSM_DestroyInstanceBenchmarks", {"DestroyInstance"})
+    move_instance = unique_methods("FSM_MoveInstanceBenchmarks", {"MoveInstanceAndCommitAtUpdateBoundary"})
+    transfer_rows = class_rows("FSM_TransferCompilationBenchmarks", {"ToInteger", "Decompile"})
+    expected_transfer = {
+        (method, count)
+        for method in ("ToInteger", "Decompile")
+        for count in (1, 2, 10, 50, 100)
+    }
+    transfer: dict[tuple[str, int], dict[str, object]] = {}
+    for row in transfer_rows:
+        try:
+            key = ((row.get("Method") or "").strip(), int(row["StateCount"]))
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError("Transfer report is missing valid method/state-count parameters.") from exc
+        if key in transfer:
+            raise ValueError(f"Duplicate transfer result: {key}.")
+        transfer[key] = {"operation": key[0], "stateCount": key[1], **metrics(row)}
+    if set(transfer) != expected_transfer:
+        missing = sorted(expected_transfer - set(transfer))
+        extra = sorted(set(transfer) - expected_transfer)
+        raise ValueError(f"Transfer matrix mismatch; missing={missing}, extra={extra}.")
+
+    return {
+        "definitionCreation": parameter_matrix(
+            "FSM_DefinitionCreationBenchmarks", "BuildDefinition", "StateCount", {1, 2, 10, 50}
+        ),
+        "instanceCreation": metrics(instance_rows[0]),
+        "transitionCardinality": parameter_matrix(
+            "FSM_TransitionScalingBenchmarks", "HandleUpdate", "TransitionCount", {0, 1, 2, 10, 50, 100, 500}
+        ),
+        "transitionOutcomes": [transition_outcomes[key] for key in sorted(transition_outcomes)],
+        "lifecycleTeardown": {
+            "destroyInstance": destroy_instance[0],
+            "destroyDefinition": parameter_matrix(
+                "FSM_DestroyDefinitionBenchmarks", "DestroyDefinitionWithInstances", "InstanceCount", {1, 10, 100}
+            ),
+            "removeProcessingGroup": parameter_matrix(
+                "FSM_RemoveProcessingGroupBenchmarks", "RemoveProcessingGroup", "DefinitionCount", {1, 10, 100}
+            ),
+            "moveInstanceAndCommit": move_instance[0],
+        },
+        "transferCompilation": [transfer[key] for key in sorted(transfer, key=lambda item: (item[1], item[0]))],
+        "interactionQueries": unique_methods(
+            "FSM_InteractionBenchmarks",
+            {"Exists", "GetFSMDefinition", "GetInstance", "GetInstances", "GetAllDefinitionNames"},
+        ),
+        "interactionScaling": {
+            "registry": {
+                "existsHit": parameter_matrix(
+                    "FSM_InteractionRegistryScalingBenchmarks", "ExistsHit", "DefinitionCount", {1, 10, 100, 500}
+                ),
+                "existsMiss": parameter_matrix(
+                    "FSM_InteractionRegistryScalingBenchmarks", "ExistsMiss", "DefinitionCount", {1, 10, 100, 500}
+                ),
+                "getAllDefinitionNames": parameter_matrix(
+                    "FSM_InteractionRegistryScalingBenchmarks", "GetAllDefinitionNames", "DefinitionCount", {1, 10, 100, 500}
+                ),
+                "getFSMDefinition": parameter_matrix(
+                    "FSM_InteractionRegistryScalingBenchmarks", "GetFSMDefinition", "DefinitionCount", {1, 10, 100, 500}
+                ),
+            },
+            "instances": {
+                "getInstanceFirst": parameter_matrix(
+                    "FSM_InteractionInstanceScalingBenchmarks", "GetInstanceFirst", "InstanceCount", {1, 10, 100, 500, 1000}
+                ),
+                "getInstanceLast": parameter_matrix(
+                    "FSM_InteractionInstanceScalingBenchmarks", "GetInstanceLast", "InstanceCount", {1, 10, 100, 500, 1000}
+                ),
+                "getInstanceMiss": parameter_matrix(
+                    "FSM_InteractionInstanceScalingBenchmarks", "GetInstanceMiss", "InstanceCount", {1, 10, 100, 500, 1000}
+                ),
+                "getInstances": parameter_matrix(
+                    "FSM_InteractionInstanceScalingBenchmarks", "GetInstances", "InstanceCount", {1, 10, 100, 500, 1000}
+                ),
+            },
+        },
+        "timerOperations": unique_methods(
+            "FSM_TimerBenchmarks",
+            {"AddFloatTimer", "AddIntTimer", "ResetFloatTimer", "ResetIntTimer",
+             "RemoveFloatTimer", "RemoveIntTimer", "UpdateTimers"},
+        ),
+        "errorOperations": unique_methods(
+            "FSM_ErrorBenchmarks",
+            {"InvokeInstanceError", "InvokeDefinitionError", "InvokeInternalApiError",
+             "GetInstanceErrorCounts", "GetDefinitionErrorCounts", "ResetInstanceErrorCount",
+             "ResetDefinitionErrorCount", "ResetAllErrors"},
+        ),
+    }
+
+
 def processor_details() -> tuple[str, int | None, int | None]:
     cpuinfo_path = Path("/proc/cpuinfo")
     try:
@@ -105,10 +411,20 @@ def dotnet_runtime_details(results_dir: Path) -> tuple[str, str | None]:
     reported_runtimes: set[str] = set()
     for report_path in results_dir.glob("*report-github.md"):
         report = report_path.read_text(encoding="utf-8", errors="replace")
-        reported_runtimes.update(
-            f".NET {version}"
-            for version in re.findall(r"^ *DefaultJob *: *[.]NET +(10[.][0-9]+[.][0-9]+)", report, re.MULTILINE)
+        # Full BenchmarkDotNet runs identify the runtime as DefaultJob.
+        # Pull-request smoke runs use Job=Dry and report both [Host] and Dry.
+        # Accept these explicit runtime rows, but still require every report to
+        # agree on exactly one .NET 10 patch version.
+        runtime_rows = re.findall(
+            r"^\s*(?:DefaultJob|\[Host\]|Dry)\s*:\s*[.]NET +(10[.][0-9]+[.][0-9]+)\b"
+            r"|^\s*Runtime\s*=\s*[.]NET +(10[.][0-9]+[.][0-9]+)\b",
+            report,
+            re.MULTILINE,
         )
+        for row in runtime_rows:
+            version = next((value for value in row if value), None)
+            if version:
+                reported_runtimes.add(f".NET {version}")
     if len(reported_runtimes) != 1:
         raise ValueError(
             "Expected exactly one consistent .NET 10 BenchmarkDotNet runtime "
@@ -147,6 +463,7 @@ def main() -> None:
     parser.add_argument("--harness-sha", required=True)
     parser.add_argument("--run-id", required=True)
     parser.add_argument("--run-attempt", required=True, type=int)
+    parser.add_argument("--allow-missing-uncertainty", action="store_true", help="Permit Dry jobs to omit standard deviation/error fields.")
     args = parser.parse_args()
 
     for label, sha in (("source", args.source_sha), ("harness", args.harness_sha)):
@@ -156,6 +473,8 @@ def main() -> None:
         raise SystemExit("Run ID and attempt must be positive integers.")
 
     metrics = read_measurements(args.results_dir)
+    scheduler_metrics = read_scheduler_measurements(args.results_dir, allow_missing_uncertainty=args.allow_missing_uncertainty)
+    domain_metrics = read_domain_measurements(args.results_dir, allow_missing_uncertainty=args.allow_missing_uncertainty)
     baseline = metrics["applicationLogic"]["meanNs"]
     integer_handle = metrics["integerHandle"]["meanNs"]
     string_handle = metrics["stringHandle"]["meanNs"]
@@ -171,7 +490,7 @@ def main() -> None:
     processor, logical_processors, physical_cores = processor_details()
     runtime, sdk = dotnet_runtime_details(args.results_dir)
     report = {
-        "schema": "fsm-benchmark.executive-report.v1",
+        "schema": "fsm-benchmark.executive-report.v2",
         "status": "measured",
         "generatedUtc": datetime.now(timezone.utc).isoformat(),
         "source": {
@@ -207,6 +526,8 @@ def main() -> None:
             },
         },
         "measurements": metrics,
+        "schedulerMeasurements": scheduler_metrics,
+        "domainMeasurements": domain_metrics,
         "derived": {
             "instanceUpdate": derive(integer_handle, string_handle, baseline),
             "scheduledGroupUpdate": derive(integer_scheduled, string_scheduled, baseline),

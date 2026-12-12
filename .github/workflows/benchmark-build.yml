@@ -13,6 +13,7 @@ on:
       - "docs/**"
       - "README.md"
       - ".github/workflows/benchmark-build.yml"
+      - ".github/workflows/benchmark-run.yml"
   workflow_dispatch:
 
 permissions:
@@ -62,7 +63,7 @@ jobs:
       - name: Build Release
         run: dotnet build FSM_Benchmark/FSM_Benchmark.csproj --configuration Release --no-restore
 
-      - name: Smoke-run and validate all five matched runtime paths
+      - name: Smoke-run matched, scaling, scheduler, and identity fixtures
         env:
           RUN_ID: ${{ github.run_id }}
           RUN_ATTEMPT: ${{ github.run_attempt }}
@@ -81,6 +82,78 @@ jobs:
             --job Dry
           dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj \
             --configuration Release --no-build -- \
+            --filter "*FSM_IntegerRuntimeFixedPopulationSchedulerBenchmarks*" \
+            --job Dry
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj \
+            --configuration Release --no-build -- \
+            --filter "*FSM_DefinitionCreationBenchmarks*" \
+            --job Dry
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj \
+            --configuration Release --no-build -- \
+            --filter "*FSM_InstanceCreationBenchmarks*" \
+            --job Dry
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj \
+            --configuration Release --no-build -- \
+            --filter "*FSM_TransitionScalingBenchmarks*" \
+            --job Dry
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj \
+            --configuration Release --no-build -- \
+            --filter "*FSM_TransitionOutcomeBenchmarks*" \
+            --job Dry
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj \
+            --configuration Release --no-build -- \
+            --filter "*FSM_DestroyInstanceBenchmarks*" \
+            --job Dry
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj \
+            --configuration Release --no-build -- \
+            --filter "*FSM_DestroyDefinitionBenchmarks*" \
+            --job Dry
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj \
+            --configuration Release --no-build -- \
+            --filter "*FSM_RemoveProcessingGroupBenchmarks*" \
+            --job Dry
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj \
+            --configuration Release --no-build -- \
+            --filter "*FSM_MoveInstanceBenchmarks*" \
+            --job Dry
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj \
+            --configuration Release --no-build -- \
+            --filter "*FSM_TransferCompilationBenchmarks*" \
+            --job Dry
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj \
+            --configuration Release --no-build -- \
+            --filter "*FSM_InteractionBenchmarks*" \
+            --job Dry
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj \
+            --configuration Release --no-build -- \
+            --filter "*FSM_Interaction*ScalingBenchmarks*" \
+            --job Dry
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj \
+            --configuration Release --no-build -- \
+            --filter "*FSM_TimerBenchmarks*" \
+            --job Dry
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj \
+            --configuration Release --no-build -- \
+            --filter "*FSM_ErrorBenchmarks*" \
+            --job Dry
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj \
+            --configuration Release --no-build -- \
+            --filter "*FSM_StringRuntimeProcessRateBenchmarks*" \
+            --job Dry
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj \
+            --configuration Release --no-build -- \
+            --filter "*FSM_StringRuntimeManualUpdateBenchmarks*" \
+            --job Dry
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj \
+            --configuration Release --no-build -- \
+            --filter "*FSM_IntegerRuntimeProcessRateBenchmarks*" \
+            --job Dry
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj \
+            --configuration Release --no-build -- \
+            --filter "*FSM_IntegerRuntimeManualUpdateBenchmarks*" \
+            --job Dry
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj \
+            --configuration Release --no-build -- \
             --filter "*FSM_IntegerSparse*IdentityBenchmarks*" \
             --job Dry
           python3 scripts/build_executive_report.py \
@@ -89,4 +162,5 @@ jobs:
             --source-sha "$FSM_API_SHA" \
             --harness-sha "$HARNESS_SHA" \
             --run-id "$RUN_ID" \
-            --run-attempt "$RUN_ATTEMPT"
+            --run-attempt "$RUN_ATTEMPT" \
+            --allow-missing-uncertainty
