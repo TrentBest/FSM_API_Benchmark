@@ -346,6 +346,36 @@ def read_domain_measurements(results_dir: Path, allow_missing_uncertainty: bool 
             "FSM_InteractionBenchmarks",
             {"Exists", "GetFSMDefinition", "GetInstance", "GetInstances", "GetAllDefinitionNames"},
         ),
+        "interactionScaling": {
+            "registry": {
+                "existsHit": parameter_matrix(
+                    "FSM_InteractionRegistryScalingBenchmarks", "ExistsHit", "DefinitionCount", {1, 10, 100, 500}
+                ),
+                "existsMiss": parameter_matrix(
+                    "FSM_InteractionRegistryScalingBenchmarks", "ExistsMiss", "DefinitionCount", {1, 10, 100, 500}
+                ),
+                "getAllDefinitionNames": parameter_matrix(
+                    "FSM_InteractionRegistryScalingBenchmarks", "GetAllDefinitionNames", "DefinitionCount", {1, 10, 100, 500}
+                ),
+                "getFSMDefinition": parameter_matrix(
+                    "FSM_InteractionRegistryScalingBenchmarks", "GetFSMDefinition", "DefinitionCount", {1, 10, 100, 500}
+                ),
+            },
+            "instances": {
+                "getInstanceFirst": parameter_matrix(
+                    "FSM_InteractionInstanceScalingBenchmarks", "GetInstanceFirst", "InstanceCount", {1, 10, 100, 500, 1000}
+                ),
+                "getInstanceLast": parameter_matrix(
+                    "FSM_InteractionInstanceScalingBenchmarks", "GetInstanceLast", "InstanceCount", {1, 10, 100, 500, 1000}
+                ),
+                "getInstanceMiss": parameter_matrix(
+                    "FSM_InteractionInstanceScalingBenchmarks", "GetInstanceMiss", "InstanceCount", {1, 10, 100, 500, 1000}
+                ),
+                "getInstances": parameter_matrix(
+                    "FSM_InteractionInstanceScalingBenchmarks", "GetInstances", "InstanceCount", {1, 10, 100, 500, 1000}
+                ),
+            },
+        },
         "timerOperations": unique_methods(
             "FSM_TimerBenchmarks",
             {"AddFloatTimer", "AddIntTimer", "ResetFloatTimer", "ResetIntTimer",
