@@ -148,6 +148,12 @@ jobs:
           --configuration Release --no-build --
           --filter "*FSM_InteractionBenchmarks*"
 
+      - name: Measure registry and live-instance query scaling
+        run: >-
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj
+          --configuration Release --no-build --
+          --filter "*FSM_Interaction*ScalingBenchmarks*"
+
       - name: Measure float and integer timers
         run: >-
           dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj
