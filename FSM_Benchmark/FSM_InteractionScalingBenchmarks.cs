@@ -129,15 +129,15 @@ namespace FSM_Benchmark
 
         [Benchmark]
         [BenchmarkCategory("FSMAPI.Interaction.Instances.GetInstanceFirst")]
-        public FSMHandle? GetInstanceFirst() => FsmApi.Interaction.GetInstance(Fsm, _firstContext, Group);
+        public FSMHandle GetInstanceFirst() => FsmApi.Interaction.GetInstance(Fsm, _firstContext, Group);
 
         [Benchmark]
         [BenchmarkCategory("FSMAPI.Interaction.Instances.GetInstanceLast")]
-        public FSMHandle? GetInstanceLast() => FsmApi.Interaction.GetInstance(Fsm, _lastContext, Group);
+        public FSMHandle GetInstanceLast() => FsmApi.Interaction.GetInstance(Fsm, _lastContext, Group);
 
         [Benchmark]
         [BenchmarkCategory("FSMAPI.Interaction.Instances.GetInstanceMiss")]
-        public FSMHandle? GetInstanceMiss() => FsmApi.Interaction.GetInstance(Fsm, _missingContext, Group);
+        public FSMHandle GetInstanceMiss() => FsmApi.Interaction.GetInstance(Fsm, _missingContext, Group);
 
         [Benchmark]
         [BenchmarkCategory("FSMAPI.Interaction.Instances.GetInstances")]
