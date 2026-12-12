@@ -194,6 +194,20 @@ class ExecutiveReportParserTests(unittest.TestCase):
                 + "\n",
                 encoding="utf-8",
             )
+            registry_rows = ["Method,DefinitionCount,Mean,Error,StdDev,Allocated"]
+            for count in (1, 10, 100, 500):
+                for method in ("ExistsHit", "ExistsMiss", "GetAllDefinitionNames", "GetFSMDefinition"):
+                    registry_rows.append(f"{method},{count},25 ns,1 ns,0.8 ns,16 B")
+            (folder / "FSM_Benchmark.FSM_InteractionRegistryScalingBenchmarks-report.csv").write_text(
+                "\\n".join(registry_rows) + "\\n", encoding="utf-8"
+            )
+            instance_rows = ["Method,InstanceCount,Mean,Error,StdDev,Allocated"]
+            for count in (1, 10, 100, 500, 1000):
+                for method in ("GetInstanceFirst", "GetInstanceLast", "GetInstanceMiss", "GetInstances"):
+                    instance_rows.append(f"{method},{count},30 ns,1 ns,0.8 ns,24 B")
+            (folder / "FSM_Benchmark.FSM_InteractionInstanceScalingBenchmarks-report.csv").write_text(
+                "\\n".join(instance_rows) + "\\n", encoding="utf-8"
+            )
             timer_methods = ("AddFloatTimer", "AddIntTimer", "ResetFloatTimer", "ResetIntTimer", "RemoveFloatTimer", "RemoveIntTimer", "UpdateTimers")
             (folder / "FSM_Benchmark.FSM_TimerBenchmarks-report.csv").write_text(
                 "Method,Mean,Error,StdDev,Allocated\n"
@@ -254,6 +268,8 @@ class ExecutiveReportParserTests(unittest.TestCase):
             self.assertEqual(len(result["lifecycleTeardown"]["removeProcessingGroup"]), 3)
             self.assertEqual(len(result["transferCompilation"]), 10)
             self.assertEqual(len(result["interactionQueries"]), 5)
+            self.assertEqual(len(result["interactionScaling"]["registry"]["existsHit"]), 4)
+            self.assertEqual(len(result["interactionScaling"]["instances"]["getInstanceLast"]), 5)
             self.assertEqual(len(result["timerOperations"]), 7)
             self.assertEqual(len(result["errorOperations"]), 8)
 
