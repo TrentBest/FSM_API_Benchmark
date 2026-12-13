@@ -10,7 +10,11 @@ The model is:
 
 The application-logic baseline is the same counter update and parity decision executed through delegates. It excludes FSM scheduling, definition lookup, state lookup, and handle lifecycle. It is not an idle processor, a hardware instruction benchmark, or a claim that all application logic costs the same amount.
 
-## Public API-domain evidence\n\nThe validated domain report also requires a mixed FSM definition-modifier batch at 4/10/50 states. It stages state add/modify/remove, transition add/modify/remove, processing-rate change, and processing-group change in one `FSMModifier` commit. This is a composite transaction measurement, not an isolated cost for any individual modifier method.\n\n## Matched lanes
+## Public API-domain evidence
+
+The validated domain report also requires a mixed FSM definition-modifier batch at 4/10/50 states. It stages state add/modify/remove, transition add/modify/remove, processing-rate change, and processing-group change in one `FSMModifier` commit. This is a composite transaction measurement, not an isolated cost for any individual modifier method.
+
+## Matched lanes
 
 One BenchmarkDotNet class runs five methods against the same logical operation, giving two runtime views plus one shared application baseline:
 
