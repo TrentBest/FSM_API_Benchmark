@@ -251,6 +251,13 @@ class ExecutiveReportParserTests(unittest.TestCase):
                 "Method,Mean,Error,StdDev,Allocated\nMoveInstanceAndCommitAtUpdateBoundary,70 ns,1 ns,0.8 ns,48 B\n",
                 encoding="utf-8",
             )
+            deferred_queue_rows = ["Method,QueueDepth,Mean,Error,StdDev,Allocated"]
+            for depth in (1, 10, 100, 1000):
+                deferred_queue_rows.append(f"DrainDeferredQueue,{depth},75 ns,1 ns,0.8 ns,48 B")
+            (folder / "FSM_Benchmark.FSM_DeferredMutationQueueBenchmarks-report.csv").write_text(
+                "\\n".join(deferred_queue_rows) + "\\n", encoding="utf-8"
+            )
+
             transfer_rows = ["Method,StateCount,Mean,Error,StdDev,Allocated"]
             for method in ("ToInteger", "Decompile"):
                 for count in (1, 2, 10, 50, 100):
@@ -260,6 +267,7 @@ class ExecutiveReportParserTests(unittest.TestCase):
             )
 
             result = REPORT.read_domain_measurements(folder)
+            self.assertEqual(len(result["deferredMutationQueue"]), 4)
             self.assertEqual(len(result["definitionCreation"]), 4)
             self.assertEqual(result["instanceCreation"]["meanNs"], 80.0)
             self.assertEqual(len(result["transitionCardinality"]), 7)
