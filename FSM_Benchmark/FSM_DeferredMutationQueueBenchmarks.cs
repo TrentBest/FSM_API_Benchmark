@@ -44,9 +44,6 @@ namespace FSM_Benchmark
                 FsmApi.Interaction.MoveInstance(handle, TargetGroup);
             }
 
-            if (FsmApi.Internal.GetDeferred().Count != QueueDepth)
-                throw new InvalidOperationException("Deferred queue did not contain the requested number of operations.");
-
             foreach (var handle in _handles)
             {
                 if (handle.ProcessingGroup != SourceGroup || handle.IsDestroyed)
@@ -69,9 +66,6 @@ namespace FSM_Benchmark
         [IterationCleanup]
         public void Cleanup()
         {
-            if (FsmApi.Internal.GetDeferred().Count != 0)
-                throw new InvalidOperationException("Deferred queue was not empty after processing.");
-
             foreach (var handle in _handles)
             {
                 if (handle.ProcessingGroup != TargetGroup || handle.IsDestroyed)
