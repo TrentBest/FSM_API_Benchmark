@@ -323,6 +323,9 @@ def read_domain_measurements(results_dir: Path, allow_missing_uncertainty: bool 
         raise ValueError(f"Transfer matrix mismatch; missing={missing}, extra={extra}.")
 
     return {
+        "deferredMutationQueue": parameter_matrix(
+            "FSM_DeferredMutationQueueBenchmarks", "DrainDeferredQueue", "QueueDepth", {1, 10, 100, 1000}
+        ),
         "definitionCreation": parameter_matrix(
             "FSM_DefinitionCreationBenchmarks", "BuildDefinition", "StateCount", {1, 2, 10, 50}
         ),
