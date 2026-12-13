@@ -44,6 +44,7 @@ The page presents two rows: direct instance-handle update and scheduled processi
 - The report includes exact source and harness commit SHAs plus workflow run/attempt, .NET runtime and SDK, CPU model, logical processor and physical core counts, operating system, architecture, and the shared GitHub-hosted runner designation.
 - Raw BenchmarkDotNet CSV files are uploaded as a separate evidence artifact.
 - The static page renders no numbers when the report is absent, malformed, or not marked measured.
+- The deferred-mutation station requires all four queue-drain depths (1/10/100/1,000 compatible moves) from the same run; incomplete or duplicate rows reject the report.
 
 ## Runtime and source pin
 
