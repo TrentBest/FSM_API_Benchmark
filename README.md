@@ -72,6 +72,7 @@ dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj --configuration Release 
 dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj --configuration Release --no-build -- --filter "*FSM_RemoveProcessingGroupBenchmarks*"
 dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj --configuration Release --no-build -- --filter "*FSM_MoveInstanceBenchmarks*"
 dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj --configuration Release --no-build -- --filter "*FSM_DeferredMutationQueueBenchmarks*"
+dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj --configuration Release --no-build -- --filter "*FSM_DefinitionModifierBenchmarks*"
 dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj --configuration Release --no-build -- --filter "*FSM_TransferCompilationBenchmarks*"
 dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj --configuration Release --no-build -- --filter "*FSM_InteractionBenchmarks*"
 dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj --configuration Release --no-build -- --filter "*FSM_TimerBenchmarks*"
