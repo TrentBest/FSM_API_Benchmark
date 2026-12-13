@@ -135,6 +135,11 @@ jobs:
           dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj
           --configuration Release --no-build --
           --filter "*FSM_MoveInstanceBenchmarks*"
+      - name: Measure deferred mutation queue drain depth
+        run: >-
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj
+          --configuration Release --no-build --
+          --filter "*FSM_DeferredMutationQueueBenchmarks*"
 
       - name: Measure string/integer definition transfer
         run: >-
