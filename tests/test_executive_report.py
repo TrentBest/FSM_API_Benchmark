@@ -270,7 +270,7 @@ class ExecutiveReportParserTests(unittest.TestCase):
             for count in (4, 10, 50):
                 modifier_rows.append(f"ApplyMixedDefinitionBatch,{count},110 ns,2 ns,1 ns,96 B")
             (folder / "FSM_Benchmark.FSM_DefinitionModifierBenchmarks-report.csv").write_text(
-                "\\n".join(modifier_rows) + "\\n", encoding="utf-8"
+                "\n".join(modifier_rows) + "\n", encoding="utf-8"
             )
 
             result = REPORT.read_domain_measurements(folder)
