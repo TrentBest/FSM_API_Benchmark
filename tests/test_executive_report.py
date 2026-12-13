@@ -266,8 +266,16 @@ class ExecutiveReportParserTests(unittest.TestCase):
                 "\n".join(transfer_rows) + "\n", encoding="utf-8"
             )
 
+            modifier_rows = ["Method,StateCount,Mean,Error,StdDev,Allocated"]
+            for count in (4, 10, 50):
+                modifier_rows.append(f"ApplyMixedDefinitionBatch,{count},110 ns,2 ns,1 ns,96 B")
+            (folder / "FSM_Benchmark.FSM_DefinitionModifierBenchmarks-report.csv").write_text(
+                "\\n".join(modifier_rows) + "\\n", encoding="utf-8"
+            )
+
             result = REPORT.read_domain_measurements(folder)
             self.assertEqual(len(result["deferredMutationQueue"]), 4)
+            self.assertEqual(len(result["definitionModifierBatch"]), 3)
             self.assertEqual(len(result["definitionCreation"]), 4)
             self.assertEqual(result["instanceCreation"]["meanNs"], 80.0)
             self.assertEqual(len(result["transitionCardinality"]), 7)
