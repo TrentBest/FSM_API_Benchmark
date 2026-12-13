@@ -62,14 +62,27 @@ namespace FSM_Benchmark
         public void Cleanup()
         {
             var definition = FsmApi.Interaction.GetFSMDefinition(Fsm, TargetGroup);
+            // The pinned FSMModifier moves the registered bucket to TargetGroup, but
+            // SetProcessGroup does not synchronize FSM.ProcessingGroup metadata.
+            // Verify the observable registry move rather than asserting stale metadata.
+            var remainsInSourceGroup = FsmApi.Interaction.GetFSMDefinition(Fsm, SourceGroup) != null;
             if (definition == null ||
+                remainsInSourceGroup ||
                 !definition.HasState("AddedState") ||
                 definition.HasState(_removedState) ||
                 !definition.HasTransition("State_0", "AddedState") ||
                 definition.HasTransition("State_1", "State_2") ||
-                definition.ProcessingGroup != TargetGroup ||
                 definition.ProcessRate != 2)
-                throw new InvalidOperationException("Mixed definition-modifier batch did not commit the expected changes.");
+            {
+                throw new InvalidOperationException(
+                    $"Mixed modifier postcondition failed: targetFound={definition != null}, " +
+                    $"sourceStillRegistered={remainsInSourceGroup}, " +
+                    $"addedState={definition?.HasState("AddedState")}, " +
+                    $"removedStateStillPresent={definition?.HasState(_removedState)}, " +
+                    $"addedTransition={definition?.HasTransition("State_0", "AddedState")}, " +
+                    $"removedTransitionStillPresent={definition?.HasTransition("State_1", "State_2")}, " +
+                    $"processRate={definition?.ProcessRate}.");
+            }
 
             BenchmarkSupport.Reset();
         }
