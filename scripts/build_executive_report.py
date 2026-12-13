@@ -326,6 +326,9 @@ def read_domain_measurements(results_dir: Path, allow_missing_uncertainty: bool 
         "deferredMutationQueue": parameter_matrix(
             "FSM_DeferredMutationQueueBenchmarks", "DrainDeferredQueue", "QueueDepth", {1, 10, 100, 1000}
         ),
+        "definitionModifierBatch": parameter_matrix(
+            "FSM_DefinitionModifierBenchmarks", "ApplyMixedDefinitionBatch", "StateCount", {4, 10, 50}
+        ),
         "definitionCreation": parameter_matrix(
             "FSM_DefinitionCreationBenchmarks", "BuildDefinition", "StateCount", {1, 2, 10, 50}
         ),
