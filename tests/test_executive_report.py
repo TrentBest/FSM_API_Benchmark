@@ -255,7 +255,7 @@ class ExecutiveReportParserTests(unittest.TestCase):
             for depth in (1, 10, 100, 1000):
                 deferred_queue_rows.append(f"DrainDeferredQueue,{depth},75 ns,1 ns,0.8 ns,48 B")
             (folder / "FSM_Benchmark.FSM_DeferredMutationQueueBenchmarks-report.csv").write_text(
-                "\\n".join(deferred_queue_rows) + "\\n", encoding="utf-8"
+                "\n".join(deferred_queue_rows) + "\n", encoding="utf-8"
             )
 
             transfer_rows = ["Method,StateCount,Mean,Error,StdDev,Allocated"]
