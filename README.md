@@ -15,6 +15,8 @@
 
 The Performance Laboratory is the foundry's specialist destination for deterministic state and execution. Visitors can enter from the [StoryBuilder Archive](https://trentbest.github.io/StoryBuilder/), investigate controlled runtime and scheduler experiments here, and follow each result to the owning [FSM_API source](https://github.com/TrentBest/FSM_API). StoryBuilder owns narrative canon and visitor continuity; FSM_API owns runtime/API semantics; this repository owns benchmark fixtures, methodology, provenance, raw artifacts, and interpretation; CiAi owns the governed CI and Pages deployment boundary. These links coordinate the visitor journey and do not add runtime dependencies.
 
+The Pages candidate opens with a first-person raycast foundry walkthrough: a short power-up intro, WASD/up/down movement, left/right turning, drag-to-look, and left-click or E interactions at four diegetic stations. Each station leads into its real scheduler, lifecycle, diagnostics, or evidence section. This is a tested 2.5D technical scene prototype—not yet the final full-3D cinematic experience—and the static report/evidence layer remains accessible below it.
+
 The integer-backed API measured by this harness comes from a pinned FSM_API development source; it is not part of the published FSM_API 1.0.13 package line documented by StoryBuilder's current optional adapter. Keep those source identities distinct when interpreting results.
 
 ## What we measure
