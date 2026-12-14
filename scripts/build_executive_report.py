@@ -393,6 +393,10 @@ def read_domain_measurements(results_dir: Path, allow_missing_uncertainty: bool 
              "GetInstanceErrorCounts", "GetDefinitionErrorCounts", "ResetInstanceErrorCount",
              "ResetDefinitionErrorCount", "ResetAllErrors"},
         ),
+        "thresholdCleanup": unique_methods(
+            "FSM_ThresholdCleanupBenchmarks",
+            {"InstanceThresholdCleanup", "DefinitionThresholdCleanup", "CascadingThresholdCleanup"},
+        ),
     }
 
 
