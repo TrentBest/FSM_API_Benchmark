@@ -273,6 +273,18 @@ class ExecutiveReportParserTests(unittest.TestCase):
                 "\n".join(modifier_rows) + "\n", encoding="utf-8"
             )
 
+            threshold_methods = (
+                "InstanceThresholdCleanup",
+                "DefinitionThresholdCleanup",
+                "CascadingThresholdCleanup",
+            )
+            (folder / "FSM_Benchmark.FSM_ThresholdCleanupBenchmarks-report.csv").write_text(
+                "Method,Mean,Error,StdDev,Allocated\n"
+                + "\n".join(f"{method},130 ns,3 ns,1.2 ns,128 B" for method in threshold_methods)
+                + "\n",
+                encoding="utf-8",
+            )
+
             result = REPORT.read_domain_measurements(folder)
             self.assertEqual(len(result["deferredMutationQueue"]), 4)
             self.assertEqual(len(result["definitionModifierBatch"]), 3)
@@ -288,6 +300,7 @@ class ExecutiveReportParserTests(unittest.TestCase):
             self.assertEqual(len(result["interactionScaling"]["instances"]["getInstanceLast"]), 5)
             self.assertEqual(len(result["timerOperations"]), 7)
             self.assertEqual(len(result["errorOperations"]), 8)
+            self.assertEqual({item["operation"] for item in result["thresholdCleanup"]}, set(threshold_methods))
 
 
 
