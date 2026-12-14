@@ -6,6 +6,8 @@ This report translates a matched BenchmarkDotNet run into an executive-readable 
 
 **Source freshness:** the current candidate pins FSM_API at `f296d4f93115bdf528699e2c0ca64b753be9850b`. The active FSM_API development branch was at `10357ca26470d7a2e72c7107f093b6b83210bfb1` on 2026-12-14, 411 commits ahead of the pin. This report contract and any evidence generated from this candidate apply only to the exact recorded pin. A source refresh and full fixture revalidation are tracked in [benchmark issue #15](https://github.com/TrentBest/FSM_API_Benchmark/issues/15); never compare or combine results across source SHAs without an explicit matched analysis.
 
+**Source freshness:** the current candidate pins FSM_API at `f296d4f93115bdf528699e2c0ca64b753be9850b`. The active FSM_API development branch was at `10357ca26470d7a2e72c7107f093b6b83210bfb1` on 2026-12-14, 411 commits ahead of the pin. This report contract and any evidence generated from this candidate apply only to the exact recorded pin. A source refresh and full fixture revalidation are tracked in [benchmark issue #15](https://github.com/TrentBest/FSM_API_Benchmark/issues/15); never compare or combine results across source SHAs without an explicit matched analysis.
+
 The model is:
 
 **Observed runtime time = application work + runtime overhead**
