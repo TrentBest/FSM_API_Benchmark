@@ -30,6 +30,7 @@ jobs:
           test -s site/foundry-lab.css
           test -s site/foundry-lab.js
           node --check site/foundry-lab.js
+          node scripts/test_foundry_lab.cjs
           grep -q 'foundry-canvas' site/index.html
           grep -q 'foundry-lab.css' site/index.html
           grep -q 'fsm-benchmark.executive-report.v1' site/index.html
