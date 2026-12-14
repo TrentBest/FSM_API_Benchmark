@@ -84,7 +84,7 @@ namespace FSM_Benchmark
                     $"definitionRemains={bucket != null}, registeredInstances={bucket?.Instances.Count}, " +
                     $"totalHandles={FsmApi.Internal.TotalFsmHandleCount}, " +
                     $"instanceErrorRetained={FsmApi.Error.GetErrorCounts().ContainsKey(_handle)}, " +
-                    $"definitionErrorCount={definitionCounts.GetValueOrDefault(Fsm)}.");
+                    $"definitionErrorCount={definitionCount}.");
             }
 
             BenchmarkSupport.Reset();
