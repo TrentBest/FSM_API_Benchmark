@@ -70,13 +70,15 @@ namespace FSM_Benchmark
         {
             var bucket = FsmApi.Internal.GetBucket(Fsm, Group);
             var definitionCounts = FsmApi.Error.GetDefinitionErrorCounts();
+            var definitionCount = 0;
+            var hasDefinitionErrorCount = definitionCounts.TryGetValue(Fsm, out definitionCount);
             if (!_handle.IsDestroyed ||
                 bucket == null ||
                 bucket.Instances.Contains(_handle) ||
                 bucket.Instances.Count != 0 ||
                 FsmApi.Internal.TotalFsmHandleCount != 0 ||
                 FsmApi.Error.GetErrorCounts().ContainsKey(_handle) ||
-                !definitionCounts.TryGetValue(Fsm, out var definitionCount) ||
+                !hasDefinitionErrorCount ||
                 definitionCount != 1)
             {
                 throw new InvalidOperationException(
