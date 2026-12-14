@@ -61,27 +61,34 @@ namespace FSM_Benchmark
         [IterationCleanup]
         public void Cleanup()
         {
-            var definition = FsmApi.Interaction.GetFSMDefinition(Fsm, TargetGroup);
-            // The pinned FSMModifier moves the registered bucket to TargetGroup, but
-            // SetProcessGroup does not synchronize FSM.ProcessingGroup metadata.
-            // Verify the observable registry move rather than asserting stale metadata.
-            var remainsInSourceGroup = FsmApi.Interaction.GetFSMDefinition(Fsm, SourceGroup) != null;
-            if (definition == null ||
-                remainsInSourceGroup ||
+            // GetFSMDefinition creates a default definition when a name is absent from
+            // the requested group, so use the non-mutating bucket accessor for registry checks.
+            var targetBucket = FsmApi.Internal.GetBucket(Fsm, TargetGroup);
+            var sourceBucket = FsmApi.Internal.GetBucket(Fsm, SourceGroup);
+            var definition = targetBucket?.Definition;
+            // FSMModifier updates the scheduler bucket's rate/group, but the public FSM
+            // metadata properties remain at their pre-modification values in this pinned source.
+            if (targetBucket == null ||
+                sourceBucket != null ||
+                definition == null ||
                 !definition.HasState("AddedState") ||
                 definition.HasState(_removedState) ||
                 !definition.HasTransition("State_0", "AddedState") ||
                 definition.HasTransition("State_1", "State_2") ||
-                definition.ProcessRate != 2)
+                targetBucket.ProcessRate != 2 ||
+                definition.ProcessingGroup != SourceGroup ||
+                definition.ProcessRate != 1)
             {
                 throw new InvalidOperationException(
-                    $"Mixed modifier postcondition failed: targetFound={definition != null}, " +
-                    $"sourceStillRegistered={remainsInSourceGroup}, " +
+                    $"Mixed modifier postcondition failed: targetBucketFound={targetBucket != null}, " +
+                    $"sourceBucketStillRegistered={sourceBucket != null}, " +
                     $"addedState={definition?.HasState("AddedState")}, " +
                     $"removedStateStillPresent={definition?.HasState(_removedState)}, " +
                     $"addedTransition={definition?.HasTransition("State_0", "AddedState")}, " +
                     $"removedTransitionStillPresent={definition?.HasTransition("State_1", "State_2")}, " +
-                    $"processRate={definition?.ProcessRate}.");
+                    $"bucketProcessRate={targetBucket?.ProcessRate}, " +
+                    $"definitionProcessingGroup={definition?.ProcessingGroup}, " +
+                    $"definitionProcessRate={definition?.ProcessRate}.");
             }
 
             BenchmarkSupport.Reset();
