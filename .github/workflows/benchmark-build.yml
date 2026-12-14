@@ -146,6 +146,10 @@ jobs:
             --job Dry
           dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj \
             --configuration Release --no-build -- \
+            --filter "*FSM_ThresholdCleanupBenchmarks*" \
+            --job Dry
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj \
+            --configuration Release --no-build -- \
             --filter "*FSM_StringRuntimeProcessRateBenchmarks*" \
             --job Dry
           dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj \
