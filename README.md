@@ -77,6 +77,7 @@ dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj --configuration Release 
 dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj --configuration Release --no-build -- --filter "*FSM_InteractionBenchmarks*"
 dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj --configuration Release --no-build -- --filter "*FSM_TimerBenchmarks*"
 dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj --configuration Release --no-build -- --filter "*FSM_ErrorBenchmarks*"
+dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj --configuration Release --no-build -- --filter "*FSM_ThresholdCleanupBenchmarks*"
 dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj --configuration Release --no-build -- --filter "*FSM_IntegerSparse*IdentityBenchmarks*"
 ```
 
