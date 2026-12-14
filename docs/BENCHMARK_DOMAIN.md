@@ -6,7 +6,7 @@ The harness builds against the exact FSM_API Git submodule commit recorded in ea
 
 ## Source freshness boundary
 
-The current benchmark submodule pin is `f296d4f93115bdf528699e2c0ca64b753be9850b`. At the 2026-12-14 audit, `FSM_API/development` is `10357ca26470d7a2e72c7107f093b6b83210bfb1`, 411 commits ahead of that pin. The current PR's fixtures and any resulting evidence describe the pinned snapshot only; they are not a performance statement about the latest development branch. The source delta includes runtime, lifecycle, error-accounting, integer-backed, tests, and Pages/documentation changes. Refreshing the submodule is tracked in [issue #15](https://github.com/TrentBest/FSM_API_Benchmark/issues/15) and requires a reviewed pin plus full fixture revalidation. Never silently move the pin or blend results from different source SHAs.
+At the 2026-12-14 source-freshness audit, the previous pin `f296d4f93115bdf528699e2c0ca64b753be9850b` was 411 commits behind active `FSM_API/development`. The feature branch now pins the reviewed development commit `10357ca26470d7a2e72c7107f093b6b83210bfb1` as a gitlink; it does not float with the branch. This pin refresh is being revalidated against the complete benchmark fixture matrix. Until the exact-head checks pass, prior green results on the old pin must not be transferred to this source revision. The refresh and audit trail are tracked in [issue #15](https://github.com/TrentBest/FSM_API_Benchmark/issues/15). Never blend results from different source SHAs.
 
 ## Current measured domains
 
