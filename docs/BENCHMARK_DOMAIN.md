@@ -4,6 +4,10 @@
 
 The harness builds against the exact FSM_API Git submodule commit recorded in each run. The commit in a report—not a floating branch name or package version—is the source identity for that evidence. The benchmark repository owns workload design, fixture correctness, raw CSV retention, report generation, and interpretation. FSM_API remains the authority for API and runtime semantics.
 
+## Source freshness boundary
+
+The current benchmark submodule pin is `f296d4f93115bdf528699e2c0ca64b753be9850b`. At the 2026-12-14 audit, `FSM_API/development` is `10357ca26470d7a2e72c7107f093b6b83210bfb1`, 411 commits ahead of that pin. The current PR's fixtures and any resulting evidence describe the pinned snapshot only; they are not a performance statement about the latest development branch. The source delta includes runtime, lifecycle, error-accounting, integer-backed, tests, and Pages/documentation changes. Refreshing the submodule is tracked in [issue #15](https://github.com/TrentBest/FSM_API_Benchmark/issues/15) and requires a reviewed pin plus full fixture revalidation. Never silently move the pin or blend results from different source SHAs.
+
 ## Current measured domains
 
 | Domain | Current fixture coverage | Boundary |
