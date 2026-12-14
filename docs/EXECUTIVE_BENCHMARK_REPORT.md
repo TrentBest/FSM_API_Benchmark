@@ -12,7 +12,7 @@ The application-logic baseline is the same counter update and parity decision ex
 
 ## Public API-domain evidence
 
-The validated domain report also requires a mixed FSM definition-modifier batch at 4/10/50 states. It stages state add/modify/remove, transition add/modify/remove, processing-rate change, and processing-group change in one `FSMModifier` commit. This is a composite transaction measurement, not an isolated cost for any individual modifier method. Against the pinned FSM_API source, the group change relocates the registered bucket but leaves FSM.ProcessingGroup metadata unchanged; the fixture validates the registry move and does not treat the stale property as proof of successful synchronization.
+The validated domain report also requires a mixed FSM definition-modifier batch at 4/10/50 states. It stages state add/modify/remove, transition add/modify/remove, processing-rate change, and processing-group change in one `FSMModifier` commit. This is a composite transaction measurement, not an isolated cost for any individual modifier method. Against the pinned FSM_API source, the group change relocates the scheduler bucket and the rate change updates its internal rate, but public FSM.ProcessingGroup and FSM.ProcessRate metadata remain at their pre-modification values. The fixture checks the bucket through the non-mutating FsmApi.Internal.GetBucket accessor; Interaction.GetFSMDefinition is unsuitable for negative lookups because it creates a default definition when the requested group/name is absent. The composite benchmark therefore verifies both scheduler-bucket behavior and the documented metadata discrepancy.
 
 ## Matched lanes
 
