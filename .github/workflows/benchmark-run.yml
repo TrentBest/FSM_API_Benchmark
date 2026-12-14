@@ -177,6 +177,12 @@ jobs:
           --configuration Release --no-build --
           --filter "*FSM_ErrorBenchmarks*"
 
+      - name: Measure threshold-triggered instance and definition cleanup
+        run: >-
+          dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj
+          --configuration Release --no-build --
+          --filter "*FSM_ThresholdCleanupBenchmarks*"
+
       - name: Measure string runtime process-rate scheduling
         run: >-
           dotnet run --project FSM_Benchmark/FSM_Benchmark.csproj
