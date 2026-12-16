@@ -20,6 +20,59 @@ namespace FSM_Benchmark
             public bool ShouldThrow { get; set; }
         }
 
+
+        public static void ValidateGuardFailureIsDiagnosticOnly()
+        {
+            var previousInstanceThreshold = FsmApi.Error.InstanceErrorThreshold;
+            var previousDefinitionThreshold = FsmApi.Error.DefinitionErrorThreshold;
+            var expectedException = new InvalidOperationException("Expected integer transition-guard validation failure.");
+            var observedOriginalException = false;
+            FsmApi.Error.InternalApiErrorEventHandler handler = (_, exception) =>
+            {
+                if (ReferenceEquals(exception, expectedException))
+                    observedOriginalException = true;
+            };
+
+            FsmApi.Error.InstanceErrorThreshold = 1;
+            FsmApi.Error.DefinitionErrorThreshold = 1;
+            FsmApi.Error.OnInternalApiError += handler;
+
+            try
+            {
+                var definition = new IntegerFSM(DefinitionId + 1, processRate: 0);
+                definition.AddState(new IntegerFSMState(10, null, null, null));
+                definition.AddState(new IntegerFSMState(20, null, null, null));
+                definition.AddTransition(10, 20, _ => throw expectedException);
+
+                var runtime = new IntegerFSMRuntime();
+                runtime.Register(definition, processingGroupID: 0);
+                var handle = runtime.CreateInstance(DefinitionId + 1, new FailureContext());
+
+                handle.EvaluateConditions();
+
+                if (!observedOriginalException ||
+                    handle.CurrentStateID != 10 ||
+                    handle.IsDestroyed ||
+                    runtime.GetHandleCount(0) != 1 ||
+                    runtime.GetInstanceErrorCounts().Count != 0)
+                {
+                    throw new InvalidOperationException(
+                        "Integer transition-guard validation failed: " +
+                        $"originalExceptionObserved={observedOriginalException}, " +
+                        $"currentState={handle.CurrentStateID}, " +
+                        $"handleDestroyed={handle.IsDestroyed}, " +
+                        $"remainingHandles={runtime.GetHandleCount(0)}, " +
+                        $"instanceErrorCounters={runtime.GetInstanceErrorCounts().Count}.");
+                }
+            }
+            finally
+            {
+                FsmApi.Error.OnInternalApiError -= handler;
+                FsmApi.Error.InstanceErrorThreshold = previousInstanceThreshold;
+                FsmApi.Error.DefinitionErrorThreshold = previousDefinitionThreshold;
+            }
+        }
+
         public static void ValidateFailureCleanupAtUpdateBoundary()
         {
             var previousInstanceThreshold = FsmApi.Error.InstanceErrorThreshold;
