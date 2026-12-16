@@ -66,6 +66,7 @@ namespace FSM_Benchmark
                 });
 
                 runtime.UpdateAll();
+                var hasDefinitionFailures = runtime.GetDefinitionErrorCounts().TryGetValue(DefinitionId, out var definitionFailures);
 
                 if (!observedOriginalException ||
                     !failing.IsDestroyed ||
@@ -75,7 +76,7 @@ namespace FSM_Benchmark
                     runtime.GetHandleCount(0) != 1 ||
                     runtime.GetInstances(DefinitionId).Count != 1 ||
                     runtime.GetInstanceErrorCounts().Count != 0 ||
-                    !runtime.GetDefinitionErrorCounts().TryGetValue(DefinitionId, out var definitionFailures) ||
+                    !hasDefinitionFailures ||
                     definitionFailures != 1)
                 {
                     throw new InvalidOperationException(
