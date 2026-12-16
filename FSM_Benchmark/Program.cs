@@ -14,6 +14,8 @@ namespace FSM_Benchmark
             if (args.Length == 1 && string.Equals(args[0], "--validate", StringComparison.Ordinal))
             {
                 FSM_IntegerStringComparisonBenchmark.ValidateEquivalentExecution();
+                IntegerRuntimeValidation.ValidateGuardFailureIsDiagnosticOnly();
+                IntegerRuntimeValidation.ValidateFailureCleanupAtUpdateBoundary();
                 return;
             }
 

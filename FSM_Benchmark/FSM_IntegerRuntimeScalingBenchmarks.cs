@@ -5,6 +5,7 @@ using TheSingularityWorkshop.FSM_API;
 using IntegerFsm = TheSingularityWorkshop.FSM_API.IntegerBacked.FSM;
 using IntegerFsmRuntime = TheSingularityWorkshop.FSM_API.IntegerBacked.FSMRuntime;
 using IntegerFsmState = TheSingularityWorkshop.FSM_API.IntegerBacked.FSMState;
+using IntegerFsmHandle = TheSingularityWorkshop.FSM_API.IntegerBacked.FSMHandleInt;
 
 namespace FSM_Benchmark
 {
@@ -206,6 +207,228 @@ namespace FSM_Benchmark
             var definition = new IntegerFsm(0, processRate: -1);
             definition.AddState(new IntegerFsmState(StateID, null, null, null));
             return definition.GetState(StateID)?.StateID ?? -1;
+        }
+    }
+
+
+    /// <summary>
+    /// Holds the total live population constant while varying eligible definition count,
+    /// and separately adds definitions in a different processing group.
+    /// </summary>
+    /// <remarks>
+    /// This fixture isolates scheduler traversal growth from population growth. All measured
+    /// contexts belong to eligible definitions in group zero; optional empty definitions are
+    /// registered in group one to expose the cost of scanning unrelated definition slots.
+    /// Stable ID: FSMAPI.Execution.Update.IntegerRuntime.FixedPopulationDefinitionFanout
+    /// </remarks>
+    [MemoryDiagnoser]
+    [BenchmarkCategory("Integer runtime scheduler decomposition")]
+    public class FSM_IntegerRuntimeFixedPopulationSchedulerBenchmarks
+    {
+        private const int TotalLiveHandles = 10000;
+
+        [Params(1, 10, 100)]
+        public int EligibleDefinitionCount { get; set; }
+
+        [Params(0, 100)]
+        public int OtherGroupDefinitionCount { get; set; }
+
+        private IntegerFsmRuntime _runtime = null!;
+        private BenchmarkContext[] _contexts = null!;
+
+        [GlobalSetup]
+        public void Setup()
+        {
+            if (TotalLiveHandles % EligibleDefinitionCount != 0)
+            {
+                throw new InvalidOperationException("The fixed population must divide evenly across eligible definitions.");
+            }
+
+            _runtime = new IntegerFsmRuntime();
+            var instancesPerDefinition = TotalLiveHandles / EligibleDefinitionCount;
+            _contexts = new BenchmarkContext[TotalLiveHandles];
+
+            var contextIndex = 0;
+            for (var definitionID = 0; definitionID < EligibleDefinitionCount; definitionID++)
+            {
+                var definition = new IntegerFsm(definitionID, processRate: -1);
+                definition.AddState(new IntegerFsmState(
+                    0,
+                    null,
+                    static context => ((BenchmarkContext)context).UpdateCount++,
+                    null));
+                _runtime.Register(definition, processingGroupID: 0);
+
+                for (var instance = 0; instance < instancesPerDefinition; instance++)
+                {
+                    var context = new BenchmarkContext();
+                    _contexts[contextIndex++] = context;
+                    _runtime.CreateInstance(definitionID, context);
+                }
+            }
+
+            for (var i = 0; i < OtherGroupDefinitionCount; i++)
+            {
+                var definitionID = EligibleDefinitionCount + i;
+                var definition = new IntegerFsm(definitionID, processRate: -1);
+                definition.AddState(new IntegerFsmState(0, null, null, null));
+                _runtime.Register(definition, processingGroupID: 1);
+            }
+
+            _runtime.Update(0);
+            VerifyAndResetContexts("processing-group update");
+
+            _runtime.UpdateAll();
+            VerifyAndResetContexts("all-groups update");
+        }
+
+        private void VerifyAndResetContexts(string operation)
+        {
+            for (var i = 0; i < _contexts.Length; i++)
+            {
+                if (_contexts[i].UpdateCount != 1)
+                {
+                    throw new InvalidOperationException(
+                        "Fixed-population " + operation + " did not execute exactly one callback for context " + i +
+                        "; observed " + _contexts[i].UpdateCount + ".");
+                }
+
+                _contexts[i].UpdateCount = 0;
+            }
+        }
+
+        [Benchmark]
+        [BenchmarkCategory("FSMAPI.Execution.Update.IntegerRuntime.FixedPopulationDefinitionFanout.Group")]
+        public int ScheduledGroupTick()
+        {
+            _runtime.Update(0);
+            return _contexts[0].UpdateCount;
+        }
+
+        [Benchmark]
+        [BenchmarkCategory("FSMAPI.Execution.Update.IntegerRuntime.FixedPopulationDefinitionFanout.AllGroups")]
+        public int ScheduledAllGroupsTick()
+        {
+            _runtime.UpdateAll();
+            return _contexts[0].UpdateCount;
+        }
+    }
+
+    /// <summary>
+    /// Measures automatic scheduler eligibility across the documented integer ProcessRate modes.
+    /// </summary>
+    /// <remarks>
+    /// A ten-tick setup probe verifies the expected callback frequency before measurement:
+    /// -1 and 1 process every tick, 0 is manual-only, and positive N processes every Nth tick.
+    /// Stable ID: FSMAPI.Execution.Update.IntegerRuntime.ProcessRate
+    /// </remarks>
+    [MemoryDiagnoser]
+    [BenchmarkCategory("Integer runtime process-rate scheduling")]
+    public class FSM_IntegerRuntimeProcessRateBenchmarks
+    {
+        [Params(-1, 0, 1, 2, 5)]
+        public int ProcessRate { get; set; }
+
+        private IntegerFsmRuntime _runtime = null!;
+        private BenchmarkContext _context = null!;
+
+        [GlobalSetup]
+        public void Setup()
+        {
+            _runtime = new IntegerFsmRuntime();
+            _context = new BenchmarkContext();
+
+            var definition = new IntegerFsm(0, processRate: ProcessRate);
+            definition.AddState(new IntegerFsmState(
+                0,
+                null,
+                static context => ((BenchmarkContext)context).UpdateCount++,
+                null));
+            _runtime.Register(definition, processingGroupID: 0);
+            _runtime.CreateInstance(0, _context);
+
+            const int calibrationTicks = 10;
+            for (var i = 0; i < calibrationTicks; i++)
+            {
+                _runtime.Update(0);
+            }
+
+            var expectedCallbacks = ProcessRate < 0
+                ? calibrationTicks
+                : ProcessRate == 0
+                    ? 0
+                    : calibrationTicks / ProcessRate;
+
+            if (_context.UpdateCount != expectedCallbacks)
+            {
+                throw new InvalidOperationException(
+                    "ProcessRate " + ProcessRate + " expected " + expectedCallbacks +
+                    " callbacks across " + calibrationTicks + " scheduler ticks; observed " +
+                    _context.UpdateCount + ".");
+            }
+
+            _context.UpdateCount = 0;
+        }
+
+        [Benchmark]
+        [BenchmarkCategory("FSMAPI.Execution.Update.IntegerRuntime.ProcessRate")]
+        public int ScheduledTick()
+        {
+            _runtime.Update(0);
+            return _context.UpdateCount;
+        }
+    }
+
+    /// <summary>
+    /// Measures explicit handle-driven execution for a definition configured as manual-only.
+    /// </summary>
+    /// <remarks>
+    /// The handle is primed outside measurement. ProcessRate=0 suppresses automatic runtime
+    /// scheduling, but an explicit handle update remains an available manual execution path.
+    /// Stable ID: FSMAPI.Execution.Update.IntegerRuntime.ManualHandle.ProcessRateZero
+    /// </remarks>
+    [MemoryDiagnoser]
+    [BenchmarkCategory("Integer runtime manual execution")]
+    public class FSM_IntegerRuntimeManualUpdateBenchmarks
+    {
+        private IntegerFsmHandle _handle = null!;
+        private BenchmarkContext _context = null!;
+
+        [GlobalSetup]
+        public void Setup()
+        {
+            var runtime = new IntegerFsmRuntime();
+            _context = new BenchmarkContext();
+            var definition = new IntegerFsm(0, processRate: 0);
+            definition.AddState(new IntegerFsmState(
+                0,
+                null,
+                static context => ((BenchmarkContext)context).UpdateCount++,
+                null));
+            runtime.Register(definition, processingGroupID: 0);
+            _handle = runtime.CreateInstance(0, _context);
+
+            runtime.Update(0);
+            if (_context.UpdateCount != 0)
+            {
+                throw new InvalidOperationException("A manual-only definition was processed by the automatic scheduler.");
+            }
+
+            _handle.Update();
+            if (_context.UpdateCount != 1)
+            {
+                throw new InvalidOperationException("An explicit handle update did not execute the manual-only definition.");
+            }
+
+            _context.UpdateCount = 0;
+        }
+
+        [Benchmark]
+        [BenchmarkCategory("FSMAPI.Execution.Update.IntegerRuntime.ManualHandle.ProcessRateZero")]
+        public int ManualHandleUpdate()
+        {
+            _handle.Update();
+            return _context.UpdateCount;
         }
     }
 

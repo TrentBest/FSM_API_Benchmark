@@ -1,0 +1,28 @@
+.foundry-entry{position:relative;isolation:isolate;overflow:hidden;margin:22px auto 0;width:min(calc(100% - 36px),var(--max));min-height:620px;border:1px solid #31566d;border-radius:26px;background:#06111b;box-shadow:0 30px 90px #0008}
+.foundry-entry canvas{display:block;width:100%;height:620px;min-height:620px;touch-action:none;outline:none;cursor:crosshair}
+.foundry-entry canvas:focus-visible{outline:2px solid var(--mint);outline-offset:-5px}
+.foundry-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(90deg,#06111be8,#06111b80 58%,#06111b22);z-index:2}
+.foundry-intro{max-width:590px;margin-right:auto;padding:clamp(20px,4vw,48px)}
+.foundry-kicker{font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--mint);font-weight:900}
+.foundry-intro h2{font-size:clamp(2.2rem,5vw,4.7rem);line-height:.94;letter-spacing:-.06em;margin:14px 0;color:#f2fbff}
+.foundry-intro p{max-width:54ch;color:#b8ceda;font-size:1.02rem}
+.foundry-enter{border:0;border-radius:999px;padding:13px 20px;background:var(--mint);color:#06251d;font-weight:900;cursor:pointer;margin-top:10px}
+.foundry-enter:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.foundry-hud{position:absolute;inset:0;z-index:1;pointer-events:none;color:#eaf8ff}
+.foundry-hud-top{position:absolute;left:18px;right:18px;top:16px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.foundry-chip{border:1px solid #8bd8ca66;background:#071b28bb;backdrop-filter:blur(10px);border-radius:999px;padding:7px 12px;font-size:.76rem;letter-spacing:.05em}
+.foundry-hud-bottom{position:absolute;left:18px;right:18px;bottom:16px;display:flex;justify-content:space-between;gap:12px;align-items:end;flex-wrap:wrap}
+.foundry-crosshair{position:absolute;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%);opacity:.85}
+.foundry-crosshair:before,.foundry-crosshair:after{content:"";position:absolute;background:#b9fff0;box-shadow:0 0 9px #6ce5c0}
+.foundry-crosshair:before{left:8px;top:1px;width:2px;height:16px}
+.foundry-crosshair:after{left:1px;top:8px;width:16px;height:2px}
+.foundry-panel{position:absolute;z-index:4;right:clamp(14px,4vw,42px);top:50%;transform:translateY(-50%);width:min(410px,calc(100% - 28px));padding:24px;border:1px solid #77d9c277;border-radius:18px;background:linear-gradient(145deg,#12354aeF,#071722f2);box-shadow:0 25px 80px #000b;backdrop-filter:blur(18px);color:#effaff}
+.foundry-panel[hidden],.foundry-overlay[hidden],.foundry-hud[hidden]{display:none}
+.foundry-panel .panel-tag{font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--mint);font-weight:900}
+.foundry-panel h3{font-size:1.55rem;line-height:1.1;margin:9px 0}
+.foundry-panel p{color:#c1d4df}
+.foundry-panel-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px}
+.foundry-panel-actions a{display:inline-block;padding:9px 14px;border-radius:999px;background:var(--mint);color:#06251d;text-decoration:none;font-weight:850}
+.foundry-close{position:absolute;right:14px;top:12px;border:1px solid #ffffff40;border-radius:999px;padding:6px 10px;background:#ffffff12;color:#fff;cursor:pointer}
+.foundry-noscript{padding:18px 22px;color:#c1d4df;background:#0b1d29}
+@media(max-width:700px){.foundry-entry{min-height:520px}.foundry-entry canvas{height:520px;min-height:520px}.foundry-overlay{background:linear-gradient(90deg,#06111bf0,#06111b99)}.foundry-intro{padding:14px}.foundry-hud-top{left:10px;right:10px;top:10px}.foundry-hud-bottom{left:10px;right:10px;bottom:10px}.foundry-panel{top:auto;bottom:12px;transform:none;right:12px;width:calc(100% - 24px)}}

@@ -27,5 +27,11 @@ jobs:
           python3 -m json.tool site/data/benchmark-summary.json >/dev/null
           test -s site/index.html
           test -s site/data/benchmark-summary.json
+          test -s site/foundry-lab.css
+          test -s site/foundry-lab.js
+          node --check site/foundry-lab.js
+          node scripts/test_foundry_lab.cjs
+          grep -q 'foundry-canvas' site/index.html
+          grep -q 'foundry-lab.css' site/index.html
           grep -q 'fsm-benchmark.executive-report.v1' site/index.html
-          echo "PASS: executive site and report data are present and valid."
+          echo "PASS: executive site, first-person foundry scene, and report data are present and valid."
