@@ -18,7 +18,7 @@
   ],
   "branch_count": 9,
   "status": "NON-COMPLIANT",
-  "evaluated_at": "2026-12-26T11:00:24Z",
-  "workflow_run": "https://github.com/TrentBest/FSM_API_Benchmark/actions/runs/51938087044",
-  "triggering_commit": "0fa1a0a3f603c4892733aac29a06586d7f19c6db"
+  "evaluated_at": "2026-12-27T11:12:10Z",
+  "workflow_run": "https://github.com/TrentBest/FSM_API_Benchmark/actions/runs/52099797608",
+  "triggering_commit": "af2f466925237fac15f29ddbd83393a863dc667f"
 }
